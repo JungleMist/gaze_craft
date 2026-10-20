@@ -1,0 +1,2 @@
+import { Link } from 'react-router-dom';
+export function Brand() { return <Link className="brand" to="/" aria-label="GazeCraft 首页"><svg aria-hidden="true" viewBox="0 0 32 32" width="34" height="34"><path d="M3 11V4h7m12 0h7v7M3 21v7h7m12 0h7v-7" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M6 16q10-12 20 0Q16 28 6 16Z" fill="none" stroke="currentColor" strokeWidth="1.5"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg><span>GazeCraft<small>视觉注意力实验室</small></span></Link>; }
