@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { installFake, start, validate, taskIntro } from './fixture';
 import { readFile } from 'node:fs/promises';
+import { analysisFixture } from '../analysisFixture';
 test('complete calibrated session, preserve provenance in downloads and clear', async ({ page }) => {
   await installFake(page); await start(page);
   await page.screenshot({ path: 'test-results/screenshots/calibration.png' });
@@ -25,16 +26,27 @@ test('complete calibrated session, preserve provenance in downloads and clear', 
   await expect(page).toHaveURL('/results');
   await page.screenshot({ path: 'test-results/screenshots/results.png', fullPage: true });
   await expect(page.getByRole('cell', { name: '正确', exact: true })).toHaveCount(2);
+  await expect(page.getByRole('heading', { name: '凝视分布与 AOI 指标' })).toBeVisible();
+  let originalSessionId = '';
   for (const format of ['JSON', 'JSONL', 'CSV']) {
     const pending = page.waitForEvent('download'); await page.getByRole('button', { name: `下载 ${format}`, exact: true }).click();
     const download = await pending; expect(download.suggestedFilename()).toMatch(/^TEST_ONLY_/);
     const text = await readFile((await download.path())!, 'utf8');
     expect(text).toContain('test-double');
-    if (format === 'JSON') { const session = JSON.parse(text); expect(session.tasks).toHaveLength(2); expect(session.aoi_snapshots.length).toBeGreaterThan(0); expect(session.status).toBe('completed'); }
+    if (format === 'JSON') { const session = JSON.parse(text); originalSessionId = session.session_id; expect(session.tasks).toHaveLength(2); expect(session.aoi_snapshots.length).toBeGreaterThan(0); expect(session.status).toBe('completed'); }
+    if (format === 'JSONL') { const lines = text.trim().split('\n').map(line => JSON.parse(line)); expect(lines[0].gaze_analysis.method_version).toBe('gaze-time-v1'); }
   }
+  await page.getByLabel('导入完整会话 JSON').setInputFiles({ name: 'TEST_ONLY_session.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(analysisFixture())) });
+  await expect(page.getByTestId('time-coverage')).toHaveText('100.0%');
+  await page.getByLabel('数据来源', { exact: true }).selectOption('current');
+  await page.getByText('会话元信息', { exact: true }).click();
+  await expect(page.getByText(originalSessionId, { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => window.__gazeTest.active)).toBe(false);
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: '清空当前会话' }).click();
   await expect(page.getByRole('heading', { name: '还没有采集记录' })).toBeVisible();
+  await page.getByLabel('数据来源', { exact: true }).selectOption('imported');
+  await expect(page.getByTestId('time-coverage')).toHaveText('100.0%');
 });
 test('denied camera permission is recoverable and supports camera-free preview', async ({ page }) => {
   await installFake(page, 'denied'); await start(page);

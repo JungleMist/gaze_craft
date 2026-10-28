@@ -9,10 +9,54 @@
 
 时间以会话开始时的 performance.now 为零点，单位 ms；created_at/consent_at 为 ISO 墙钟。任务 completion_time_ms 排除标签页暂停时间，ended_at_ms-started_at_ms 保留总墙钟时长。JSONL 的校准误差取该次任务开始前最近一次验证。
 
-坐标是 viewport CSS 像素：文档坐标 = (x+scroll_x, y+scroll_y)，不得再乘 DPR。AOI 的 x/y 也使用 viewport CSS 像素，并有独立时间及滚动快照；task 记录含该次尝试的 viewport 和 DPR。TTFF/停留时间/热图尚未计算。
+坐标是 viewport CSS 像素：文档坐标 = (x+scroll_x, y+scroll_y)，不得再乘 DPR。AOI 的 x/y 也使用 viewport CSS 像素，并有独立时间及滚动快照；task 记录含该次尝试的 viewport 和 DPR。凝视停留和热图采用下述版本化分析；不计算 fixation TTFF。
 
 无效样本不静默删除：null 记 tracking-lost，非有限分量转 null 并记 non-finite，越界坐标保留原值并记 out-of-bounds。valid_gaze_ratio 的分母是预测回调数，不是预期帧数；无回调的停顿不会进入分母。独立验证每点舍弃前 500ms，剩余 1500ms 使用所有有效点的欧氏距离均值，整体误差按有效样本数加权；每点至少五个有效样本才能通过。中止的验证不作为已完成验证追加，但相关样本与事件仍留在完整 JSON。
 
 主观题：ease/clarity/satisfaction 越高越正向；distraction 越高表示干扰越大，不能不经反向处理就与其他题直接相加。开放反馈选填，最长 3000 字。
 
 数据留存/删除：本页内存，不使用应用级 localStorage/IndexedDB 保存会话；下载后的文件由参与者/研究者自行保管，页面清空无法删除已下载文件。WebGazer 的跨会话模型保存被关闭，启动/重校准/退出时清除其模型数据。
+
+## 派生分析契约（analysis_schema_version=1.0）
+
+输入仍为原始 `SessionRecord` 1.0，原始 JSON/CSV 不加派生字段。只分析 `tasks` 中已有结束记录的尝试，使用 `phase=task` 与相同 `attempt_id` 关联样本。方法版本 `gaze-time-v1` 与完整参数记录在每份分析中。分析 JSON 独立保存来源、会话/参与者、页面/版本、设计 token、每次尝试、清洗审计、全程热图网格。任务 JSONL 追加 `gaze_analysis={method_version, config, quality, aoi_metrics}`，原有任务字段保持。
+
+### 清洗与时间
+
+`audit` 每条记录包含 `raw_index`（原始 `samples` 下标）、`accepted` 与所有 `reasons`：失效标记、坐标非有限/越界、无效滚动、任务关联不一致、任务时间外、非递增时间或暂停。保持输入顺序，重复/倒序点作为断点。完全无回调时段没有伪造的失效样本。
+
+从 pause/resume 事件重建 `active_ranges`；末尾未恢复的暂停在任务结束处闭合。事件顺序、任务范围或暂停总量不一致时 `temporal_available=false`，时间指标不可用。控制器记录事件前后独立读时钟，因此允许总量核对有 5ms 记账误差；已知暂停却缺事件时不重建。不会按暂停总量猜测其位置。
+
+只有相邻两点均有效、间隔 `0<Δt≤250ms`、处在同一活动区间时生成 `intervals`。采用前一点文档坐标的零阶保持；不插值，不向首个样本之前或最后样本之后外推。每段记录起止、活动起点、原始及下一样本索引、AOI 和原始快照下标；在快照时间切段。
+
+| 字段 | 定义 |
+| --- | --- |
+| `raw_valid_ratio` | 原始 valid=true 回调数 / 任务回调数；无样本为 null |
+| `cleaned_valid_ratio` | 清洗后有效点数 / 任务回调数；无样本为 null |
+| `observed_ms` | 有相邻有效样本支持的区间时长之和 |
+| `time_coverage` | observed_ms / 重建的活动时长；零时长或无法重建为 null |
+| `unobserved_ms` | 活动时长减 observed_ms，含失效、断档和不支持的首尾；无法重建为 null |
+| `long_gap_ms` | 同一活动区间内，时间顺序可靠的相邻回调间隔超过阈值的总时长，是未覆盖时间的一部分 |
+| `unmapped_ms` | 有效区间中缺少可用历史 AOI 快照的时间 |
+| `unassigned_ms` | 有快照但未命中任何区域的有效时间 |
+| `validation` | 任务开始前最近一次已结束的独立验证，不使用后来重新校准的结果 |
+
+`eligible_for_comparison` 要求真实 WebGazer 来源、时间可重建、任务前验证通过、时间覆盖 ≥70%、AOI 映射完整且所用快照均包含非零尺寸目标 AOI。所有未合格原因保存于 `reasons`，数值仍保留。合格是开发分析门槛，不是定位准确性或研究效度保证。测试替身只能用于软件检查，始终以 test-only 排除。
+
+### AOI
+
+按各自 scroll 将凝视与快照转为文档坐标，选择同一次尝试中不晚于当前区间的最新快照，不借用未来快照。已记录但不可用的新快照会阻断旧几何的使用，直至下一个可用快照；该时段计为未映射。矩形左/上边界包含，右/下边界排除。重叠时按最小面积独占；等面积按 ID 字符顺序打破平局。
+
+`aoi_metrics`：`aoi_id`、`is_target`、`first_hit_ms`、`dwell_ms`、`share`、`first_1s`、`first_3s`。first_hit 是排除暂停后首次有正时长区间支持的命中时间，未命中为 null；不将单个孤立点称为 fixation。share 分母为所有 observed_ms，包含未命中和未映射时间，零分母为 null。每个早期窗口包含实际 `duration_ms`（任务不足窗口时取较短活动时长）、`observed_ms`、`coverage`、`dwell_ms` 和 `share`。
+
+守恒：各 AOI dwell 之和 + unassigned_ms + unmapped_ms = observed_ms。任务完成/正确性和 end_reason 与每次尝试一起保存；任务失败不会自动抹去其探索性凝视记录。
+
+### 热图与导出
+
+`HeatmapGrid` 使用时间加权直方图和可分离高斯卷积：σ=60 CSS px、截断半径 3σ、基础步长 8px。边界截断后对整图总质量归一化为 1；没有有效权重时全零。它展示相对时间分布，不表示毫秒数。边缘核会被截断；不同文档范围、覆盖时间和布局的图不能仅凭色块做效果判断。
+
+网格输出 `bounds`、行列数、实际 `step_px`、核参数、`total_weight_ms`、固定 `color_max_density` 和按行展开的 `values`。原点为文档 (0,0)，范围覆盖已记录视口/AOI；未滚动到的页面范围不能推断。超过 100 万单元或单边 8192 单元时提高步长，σ 保持 CSS px 大小不变，实际步长和单边预算随配置导出。图中颜色使用质量 / step_px² 的密度，固定上限 0.00005 / CSS px²，不逐图拉伸。跨 JS 运行时的数学函数可能存在浮点末位差异，比较网格应采用数值容差。
+
+AOI 轮廓表示所选快照；布局变化时不把单个快照冒充全程布局。首 1/3 秒窗口按活动时间切分并截取跨窗口的区间权重。分析 JSON 保存全程网格及可重算其他窗口的 intervals；当前 PNG 保存所选窗口、轮廓时间、来源、会话、任务和尝试及图例。AOI CSV 每行一个尝试的一个语义 AOI，包含来源、任务结果、质量与完整参数。所有测试文件保留 TEST_ONLY_ 前缀。CSV 对以公式操作符开头的文本标识加前导单引号，防止表格软件解释为公式；数值坐标（包括负值）与原始 JSON 不受影响。
+
+当前不做 fixation 检测、跨参与者汇总、分组推断或显著性模型评分。σ、250ms 和 70% 均为需要真人 pilot 校验并在正式评价前冻结的初值。

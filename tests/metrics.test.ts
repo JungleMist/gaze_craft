@@ -3,6 +3,7 @@ import { captureConfig } from '../configs/capture';
 import { activeDuration, classifyGaze, evaluateValidation, isCorrect, toDocumentPoint, validationPoint, validRatio } from '../frontend/data/metrics';
 import { serializeSession } from '../frontend/data/export';
 import type { GazeSample, SessionRecord } from '../frontend/data/types';
+import { analysisFixture } from './analysisFixture';
 const sample = (x: number, y: number): GazeSample => ({ ...classifyGaze({ x, y }, 1366, 768), phase: 'validation', task_id: null, attempt_id: null, t_ms: 12, engine_elapsed_ms: 1, scroll_x: 0, scroll_y: 20, validation_point: 0 });
 describe('gaze quality and coordinates', () => {
   it('retains invalid samples and finite components without clamping', () => {
@@ -34,9 +35,9 @@ describe('task semantics and exports', () => {
     expect(activeDuration(1000, 5000, 1500)).toBe(2500);
   });
   it('exports full metadata, attempt quality, failed tasks, and CSV provenance', () => {
-    const session = { schema_version: '1.0', source: 'test-double', session_id: 'session', participant_id: 'anon', cohort: 'development', page_id: 'event', version: 'A', viewport: [1366, 768],
+    const session = { ...analysisFixture(), schema_version: '1.0', source: 'test-double', session_id: 'session', participant_id: 'anon', cohort: 'development', page_id: 'event', version: 'A', viewport: [1366, 768],
       validations: [{ ended_at_ms: 5, error_px: 10 }, { ended_at_ms: 100, error_px: 100 }],
-      tasks: [{ attempt_id: 'attempt', started_at_ms: 10, task_id: 'find_location', completed: false, end_reason: 'abandoned' }],
+      tasks: [{ ...analysisFixture().tasks[0], attempt_id: 'attempt', started_at_ms: 10, task_id: 'find_location', completed: false, end_reason: 'abandoned' }],
       samples: [{ ...sample(10, 20), phase: 'task', task_id: 'find_location', attempt_id: 'attempt' }, { ...sample(-1, 20), phase: 'task', task_id: 'find_location', attempt_id: 'attempt' }], feedback: { text: '位置,不明显\n建议突出' }, aoi_snapshots: [] } as unknown as SessionRecord;
     expect(JSON.parse(serializeSession(session, 'json')).aoi_snapshots).toEqual([]);
     const line = JSON.parse(serializeSession(session, 'jsonl'));
