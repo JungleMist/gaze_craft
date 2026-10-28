@@ -1,13 +1,14 @@
 import { test, expect } from '@playwright/test';
 test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--enable-unsafe-swiftshader'] } });
-  test('loads local WASM assets, initializes real engine and releases all tracks on exit', async ({ page }) => {
+  test('loads local WASM assets, initializes real engine and releases all tracks on exit', async ({ page, baseURL }) => {
     test.setTimeout(60000);
     const failed: string[] = [];
     const errors: string[] = [];
     const remote: string[] = [];
+    const localOrigin = new URL(baseURL!).origin;
     page.on('requestfailed', request => failed.push(request.url()));
     page.on('pageerror', error => errors.push(error.message));
-    page.on('request', request => { if (!request.url().startsWith('http://localhost:5173') && !request.url().startsWith('blob:') && !request.url().startsWith('data:')) remote.push(request.url()); });
+    page.on('request', request => { const url = new URL(request.url()); if (url.origin !== localOrigin && url.protocol !== 'blob:' && url.protocol !== 'data:') remote.push(request.url()); });
     await page.addInitScript(() => {
       const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       Object.assign(window, { __realTracks: [] as MediaStreamTrack[] });
