@@ -12,9 +12,9 @@ See [README.md](README.md) for workflow commands and a commit-message template. 
 
 ## Project Structure & Module Organization
 
-GazeCraft is a React/TypeScript frontend for attention research. `frontend/pages/` contains campus templates and results; `frontend/study/` owns experiment flow; `frontend/gaze/` wraps WebGazer, including the isolated `debug/` module. Shared contracts, metrics, AOI capture, and exports live in `frontend/data/`. `configs/` defines tasks, answers, design tokens, and calibration settings.
+GazeCraft is a React/TypeScript frontend for attention research. `frontend/pages/` contains campus templates and results; `frontend/study/` owns experiment flow; `frontend/gaze/` wraps WebGazer, including the isolated `debug/` module. Shared contracts, metrics, AOI capture, and exports live in `frontend/data/`; `frontend/optimizer/` holds diagnosis, constrained token candidates, scoring, and the review workbench. `configs/` defines tasks, answers, design tokens, calibration, analysis, and optimizer settings.
 
-Tests live in `tests/`, with browser scenarios in `tests/e2e/`. `public/` contains static assets; `scripts/sync-webgazer.mjs` generates ignored `public/vendor/` resources from installed dependencies. `backend/` and `experiments/` document future interfaces; no backend service exists. Consult `docs/` for the proposal, design contract, and verification boundaries.
+Tests live in `tests/`, with browser scenarios in `tests/e2e/`. `public/` contains static assets; `scripts/sync-webgazer.mjs` generates ignored `public/vendor/` resources from installed dependencies. `backend/` contains the offline optimizer CLI (Playwright measurement, tiled saliency); no backend service exists. `experiments/` documents data contracts. Consult `docs/` for the proposal, design contract, and verification boundaries.
 
 ## Build, Test, and Development Commands
 
@@ -26,6 +26,7 @@ Use Node.js 22.12+ or 24 LTS and npm.
 - `npm test` / `npm run test:watch`: run Vitest once or interactively.
 - `npm run test:e2e`: run Playwright with installed Google Chrome; starts Vite automatically.
 - `npm run build` / `npm run preview`: produce and preview `dist/`.
+- `npm run optimize -- --page <id> --sessions <files> --out <dir>`: generate constrained layout candidates offline; review them at `/optimizer`.
 
 For proxied environments, set `NO_PROXY=localhost,127.0.0.1,::1` when running browser tests.
 

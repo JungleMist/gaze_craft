@@ -65,8 +65,9 @@ Impact / limitations:
 | UI | React 19、TypeScript 5、Vite 7、React Router 7 |
 | 样式 | Tailwind CSS 4（Vite 插件）+ CSS Variables |
 | 眼动 | 默认 WebEyeTrack / BlazeGaze，保留官方 WebGazer.js **3.5.3** 对照；同意后加载 |
-| 模型 | 固定版本的 BlazeGaze、MediaPipe / WASM，同源静态资源；无显著性模型 |
+| 模型 | 固定版本的 BlazeGaze、MediaPipe / WASM，同源静态资源；优化器可选 Foveacast MSI-Net ONNX（用户自备，不入库），默认启发式基线 |
 | 数据 | 浏览器内存、JSON / JSONL / CSV Blob 下载 |
+| 优化器 | 离线 CLI（Vite 模块加载 + Playwright 渲染测量），4:3 分块显著性预测，`/optimizer` 人工审核 |
 | 测试 | Vitest、Testing Library、Playwright（桌面 Chrome） |
 | 质量 | ESLint、TypeScript strict、npm lockfile |
 
@@ -96,6 +97,8 @@ Vite 服务要支持 SPA history fallback（/study/event 等路由回退 index.h
 - `/pages/course`：课程说明、学习路径、上课时间和地点，无摄像头预览。
 - `/study/event`、`/study/course`：明确同意 → 初始化摄像头 → 九点校准（每点五次点击）→ 五点独立验证 → 随机顺序的两项任务 → 四道量表和开放反馈 → 结果。
 - `/results`：当前会话或历史完整 JSON 的本地分析、时间加权热图、AOI 指标、原始数据及分析下载、清空当前会话。
+- `/optimizer`：载入优化器候选文件，查看诊断证据、Top-3、约束、模型预测叠加，采纳/拒绝/撤销并冻结为 B。
+- `/render/:pageId?tokens=…`：无摄像头的任务画面复刻，仅供优化器测量与预览，不写入任何会话。
 - `/debug/webeyetrack`：默认引擎的独立实时调试、九点个人校准；不写入实验会话。`/debug/webgazer` 保留对照。
 
 采集同意页可选择 WebEyeTrack 或 WebGazer。WebEyeTrack 要求每点先注视至少 500ms，并使用五个不同的有效画面；重复、闭眼、丢脸或过期画面不计入点击进度。九点完成后等待个人模型适配，再做独立验证。验证与任务点击不会训练模型。实现、依赖许可、导出字段及验证边界见 [WebEyeTrack 接入说明](docs/WebEyeTrack.md)。
@@ -115,8 +118,9 @@ frontend/
   gaze/        # WebGazer 延迟加载、生命周期、错误处理
   data/        # 类型、坐标、质量、AOI、序列化
   components/  # 共用界面
-configs/       # 页面/任务/答案/token 和采集设置
-backend/       # 后续模块与契约说明，无服务
+  optimizer/   # 诊断、受限 token 候选、约束、评分、候选文件、审核控制器与界面
+configs/       # 页面/任务/答案/token、采集、分析和优化器设置
+backend/       # 离线优化器：capture（Playwright 测量）、saliency（分块预测）、optimizer（CLI），无网络服务
 experiments/   # 数据字典与分析边界
 tests/         # 数值/流程/界面与真实浏览器检查
 ```
@@ -129,7 +133,7 @@ tests/         # 数值/流程/界面与真实浏览器检查
 
 所有当前会话为 development，未实现正式实验随机分组。普通摄像头结果仅适合较大 AOI 的探索分析，不用于微型 saccade 或精细 fixation 的可信结论。有效回调比例不衡量完全无回调的时段；跟踪连续 2 秒无有效预测时会提示，原样保留失效标记。任务结果保留错误、主动放弃及中止记录。
 
-尚未实现：fixation 检测及 fixation TTFF、显著性 ONNX、自动诊断、布局约束搜索、Top-3 人工审核、A→B→C 真实反馈迭代、后端与正式统计。下载后的 JSONL 每行是任务尝试，不能将多条任务当成独立参与者。
+尚未实现：fixation 检测及 fixation TTFF、A→B→C 真实反馈迭代（采集端仍只支持版本 A）、后端服务与正式统计。候选优化器已实现，但尚无真人开发数据输入，也未内置显著性模型权重。下载后的 JSONL 每行是任务尝试，不能将多条任务当成独立参与者。
 
 ## Gaze 本地分析
 
@@ -142,6 +146,20 @@ tests/         # 数值/流程/界面与真实浏览器检查
 - 原始 JSON/CSV 结构保持不变；任务 JSONL 新增 `gaze_analysis` 摘要。分析 JSON 包含清洗审计、加权区间、质量、AOI、参数与全程热图网格；AOI CSV 每行一个尝试的一个 AOI；当前窗口 PNG 包含来源、任务、尝试、轮廓时间与图例。测试导出保留 `TEST_ONLY_` 前缀。
 
 方法与 pilot 参数集中在 `configs/analysis.ts`；纯函数入口为 `analyzeSession`、`analyzeAttempt`、`generateHeatmap`。完整定义见 [数据字典](experiments/README.md)。现有日志不含页面截图，底图展示记录到的 AOI 几何与文档覆盖范围，不回放当前模板冒充历史页面。
+
+## 候选 CSS 优化器
+
+从开发队列的完整会话 JSON 出发：重算分析 → 按阈值诊断（证据不足不出结论）→ 在 `configs/optimizer.ts` 的有限 token 取值域内组合 1–2 项操作，生成 ≤40 个候选 → 在 `/render` 路由用 Playwright 以 1366×768 与 390×844、DPR 1 测量 → 硬约束（语义区域完整、无部分重叠、无横向溢出/文字裁切、标题与焦点顺序不变、WCAG AA 文字对比度、主要操作 ≥44px、目标面积预算、无固定定位元素）→ 整页长截图按 4:3 分块预测、羽化合并并乘纵深先验 → `J = Σ A_t − λ1·D − λ2·R` → 多样化 Top-3。
+
+```bash
+npm run optimize -- --page event --sessions <开发会话>.json ... --out <输出目录>
+# 可选：--model <foveacast-3s.onnx> --model-1s <foveacast-1s.onnx> --feedback <编码反馈>.json
+# 仅软件检查：--allow-test-only（接受测试替身，所有输出带 TEST_ONLY_ 前缀）
+```
+
+命令会自行启动 Vite（默认 5174 起的空闲端口）并使用已安装的 Google Chrome。未传 `--model` 时使用启发式基线（对比度 + 中心偏置），结果标为 `baseline`，只能检查流程。使用 Foveacast 模型需自行 `npm i -D onnxruntime-node`，并从 [foveacast-training](https://github.com/khawkins98/foveacast-training) 获取 ONNX 文件；仓库不包含权重，CLI 会记录模型 SHA-256。输出候选 JSON 与基线/Top-3 整页截图，在 `/optimizer` 载入审核；冻结时下载 `<page>_B_tokens.json`，含采纳候选、全部决定日志和候选文件 SHA-256。
+
+模型预测与真实眼动始终分开标注；正式 evaluation 数据不得作为输入。诊断阈值、权重、分块重叠和纵深先验 τ 为开发初值，须在 pilot 后冻结。契约见 [数据说明](experiments/README.md)，设计与实施差异见 [设计文档](docs/Heatmap_to_CSS_Design.md)。
 
 ## 验证
 

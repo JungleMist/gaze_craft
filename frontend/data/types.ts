@@ -2,6 +2,8 @@ export type PageId = 'event' | 'course';
 export type DataSource = 'webeyetrack' | 'webgazer' | 'test-double';
 export type Phase = 'calibration' | 'validation' | 'task';
 export interface DesignTokens { titleSize: number; gap: number; heroHeight: number; informationLayout: 'columns' | 'stack'; }
+/** Optimizer-editable layout. Extends, never replaces, the SessionRecord 1.0 token snapshot. */
+export interface LayoutTokens extends DesignTokens { factsPlacement: 'default' | 'raised'; factEmphasis: 0 | 1 | 2; heroArtScale: 0.6 | 0.8 | 1; }
 export interface TaskDefinition { id: string; prompt: string; targetAoi: string; acceptedAnswers: string[]; }
 export interface PageDefinition { id: PageId; name: string; eyebrow: string; title: string; description: string; facts: { id: string; label: string; value: string }[]; tasks: TaskDefinition[]; tokens: DesignTokens; }
 export interface CaptureConfig { calibrationClicks: number; validationDurationMs: number; validationSettleMs: number; maxErrorPx: number; minValidRatio: number; minValidationSamplesPerPoint: number; }

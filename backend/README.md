@@ -1,11 +1,20 @@
-# 后端扩展边界（本轮未实现）
+# 后端离线工具
 
-当前应用不运行后端，不上传坐标、答案或摄像头画面。
+当前应用不运行后端服务，不上传坐标、答案或摄像头画面。`backend/` 只包含研究者在本机运行的离线优化器，入口 `npm run optimize`（见根目录 README）。
 
-gaze 清洗、时间加权热图和 AOI 指标现已在 `frontend/data/` 实现，结果页可本地导入完整 JSON 重算；该能力不依赖后端。派生契约及研究边界见 `experiments/README.md`，原始 SessionRecord 1.0 不变。
+gaze 清洗、时间加权热图和 AOI 指标在 `frontend/data/` 实现；诊断、候选生成、约束、评分、候选文件和审核控制器在 `frontend/optimizer/`，均为纯函数或浏览器代码，可被 CLI 与 `/optimizer` 共用。
 
-未来模块按提案分为 capture（Playwright 截图和 DOM AOI）、gaze（清洗与热图）、saliency（ONNX 推理）、diagnosis（证据归纳）、optimizer（受限 token 搜索）和 api（整合接口）。只有实现真实功能时才创建对应模块。
+| 模块 | 职责 |
+| --- | --- |
+| `capture/measure.ts` | Playwright 打开 `/render/:pageId`（DPR 1、减少动画），测量文档尺寸、语义 AOI、横向溢出、文字裁切、标题与焦点顺序、WCAG AA 文字对比度（项目内置检查，非 axe）及 fixed/sticky 元素 |
+| `saliency/tiling.ts` | 纯函数：整页 4:3 分块方案、羽化权重、纵深先验、分块合并为 8px sum-one 网格 |
+| `saliency/pipeline.ts` | 在浏览器中截取每块真实内容、底部补背景色、canvas 重采样到 320×240 RGB，逐块预测并合并 |
+| `saliency/baseline.ts` | 启发式基线（局部亮度对比 + 中心偏置）与 HWC→CHW 张量转换 |
+| `saliency/model.ts` | 唯一接触 onnxruntime 的文件；可选依赖，未安装时报错并提示改用基线 |
+| `optimizer/cli.ts` | 读取完整会话 JSON → 重算分析 → 诊断 → 生成 → 测量/约束 → 预测/评分 → Top-K → 写候选文件与截图 |
 
-接口衔接以 `frontend/data/types.ts` 中的 `SessionRecord` 为 v1 输入。分析输出必须保留 schema_version、source、page_id、version、设计 token 快照及输入会话 ID；拒绝把 `source=test-double` 当作真实参与者数据。viewport/AOI/gaze 全部为 CSS 像素，只有渲染截图时才使用 DPR 转换。
+`scripts/optimize.mjs` 启动 Vite 开发服务器（提供渲染路由），并用同一服务器的模块加载器执行 TypeScript CLI，因此不需要额外的 TS 运行器。
 
-未来优化器输入：页面及冻结版本、任务语义 AOI、开发队列诊断与设计 token。输出：候选 token、修改理由、硬约束检查、模型评分及模型出处。真实眼动与模型预测必须分开标记；正式 evaluation 数据不回流优化器。本轮没有这些 API 的占位响应。
+接口衔接以 `frontend/data/types.ts` 的 `SessionRecord` 1.0 为输入，CLI 总是从原始会话重算分析，不接受分析 JSON 代替。`source=test-double` 默认排除；`--allow-test-only` 仅供软件检查，输出标记 `test_only` 并带 `TEST_ONLY_` 前缀。viewport/AOI/预测网格均为 CSS 像素；渲染截图固定 DPR 1。
+
+当前采集端只支持版本 A，因此 CLI 只从 A 生成候选；B→C 轮需要先支持采集 B 版并扩展 `SessionRecord.version`。正式 evaluation 数据不回流优化器。

@@ -4,6 +4,18 @@
 
 GazeCraft 已实现采集 → 清洗 → 时间加权热图 → AOI 指标（`frontend/data/analysis.ts`、`heatmap.ts`，输出 `SessionAnalysis` / `HeatmapGrid` / `AoiMetrics`），但提案 §3.2-4/5、§4.3 的闭环后半段 **“诊断 → 受限 token 修改 → 模型评分 + 约束筛选 → Top-3 人工审核 → 冻结 B/C”** 尚无代码（`backend/README.md` 明确“只有实现真实功能时才创建模块”）。本设计给出该段的技术栈、模块边界、数据契约与代码框架，保持现有约束：真实眼动与模型预测分开标记、test-double 排除、仅用 development 队列、CSS px 坐标、不让 LLM 改写 HTML。
 
+## 实施状态（2026-11-01，分支 feature/css-optimizer）
+
+已按本设计实现，与原计划的差异如下（原因：开发环境无法访问 npm registry，不新增依赖）：
+
+- **不引入 tsx / sharp / @axe-core/playwright**：CLI 由 `scripts/optimize.mjs` 通过 Vite `ssrLoadModule` 执行；分块裁切与 320×240 重采样在 Playwright 浏览器的 canvas 中完成（`imageSmoothingQuality='high'`，非 lanczos3）；对比度为项目内置 WCAG AA 检查 `gazecraft-wcag-aa-v1`，背景图/半透明背景记为“无法判定”软约束，覆盖面小于 axe。
+- **onnxruntime-node 为可选依赖**：动态加载，未安装或不传 `--model` 时使用启发式基线并标注 `baseline`。模型下载脚本未实现，需手动获取 ONNX 并由 CLI 记录 SHA-256。FP16 导出若要求 float16 输入，需另行适配。
+- **不扩展 `DesignTokens`**：新增 `LayoutTokens extends DesignTokens`，保持 SessionRecord 1.0 与导入校验不变；`factsPlacement` 改为 `default | raised`，只在同一栏目内前移，保证阅读与焦点顺序一致。
+- **约束调整**：语义 AOI 允许嵌套（hero 包含 title），只拒绝部分重叠；“DOM 顺序不变”改为“标题顺序 + 焦点顺序不变”；新增横向溢出、fixed/sticky 元素检查。
+- **评分**：AOI 质量按最小面积独占归属（与凝视分析一致），D 使用 hero 的独占部分；`rankTopK` 位于 `scoring.ts`。
+- **CLI 输入**：`--sessions` 只接受原始完整会话 JSON 并重算分析，不接受分析 JSON；当前只支持从 A 生成（采集端尚不支持 B）。
+- **渲染路由**：复刻研究任务画面（研究页头 + 任务栏 + stimulus），使预测坐标与真实凝视的文档坐标一致。
+
 ## 借鉴来源（联网调研）
 
 | 来源 | 借鉴点 |

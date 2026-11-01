@@ -14,7 +14,8 @@
     "test:e2e": "playwright test",
     "postinstall": "node scripts/sync-vendor.mjs",
     "predev": "node scripts/sync-vendor.mjs",
-    "prebuild": "node scripts/sync-vendor.mjs"
+    "prebuild": "node scripts/sync-vendor.mjs",
+    "optimize": "node scripts/optimize.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.18",

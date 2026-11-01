@@ -13,3 +13,7 @@ WebEyeTrack source/model commit `75fbd2f5f784f2eb3a39675a8dcbf1b01c697f1c`, Copy
 The application reuses the upstream pretrained CNN/MLP and metric preprocessing, with its own worker, camera lifecycle, personal calibration, error handling and export policy. Differences are documented in `docs/WebEyeTrack.md`; this is not an unmodified upstream distribution or a reproduction claim.
 
 MediaPipe Tasks Vision 0.10.18 and TensorFlow.js 4.22.0 are Apache-2.0; ml-matrix 6.12.1 is MIT. The pinned MediaPipe loader receives a generated ESM/WorkerGlobalScope compatibility wrapper and strict-mode debug fallback; original JavaScript/WASM assets and notices remain present. The MediaPipe license is retained in `frontend/gaze/webeyetrack/vendor/MEDIAPIPE-LICENSE`. Dependency and model licenses remain applicable separately; adding MIT-licensed WebEyeTrack does not remove WebGazer's GPL obligations.
+
+## 优化器显著性模型（可选，不随仓库分发）
+
+`npm run optimize --model` 可加载 Foveacast（https://github.com/khawkins98/foveacast-training）导出的 UEyes 微调 MSI-Net ONNX：代码与架构 MIT，训练权重来自 UEyes 数据集（CC BY 4.0），使用时须引用 Jiang et al., "UEyes: Understanding Visual Saliency across User Interface Types", CHI 2023。onnxruntime-node（MIT）为用户自行安装的可选依赖。仓库不包含模型权重或 onnxruntime；未提供模型时使用项目自有的启发式基线。HotGaze、EyeFormer、GRIDS 仅作为方法参考，未复制其代码。

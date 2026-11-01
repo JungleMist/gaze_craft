@@ -59,4 +59,18 @@
 
 AOI 轮廓表示所选快照；布局变化时不把单个快照冒充全程布局。首 1/3 秒窗口按活动时间切分并截取跨窗口的区间权重。分析 JSON 保存全程网格及可重算其他窗口的 intervals；当前 PNG 保存所选窗口、轮廓时间、来源、会话、任务和尝试及图例。AOI CSV 每行一个尝试的一个语义 AOI，包含来源、任务结果、质量与完整参数。所有测试文件保留 TEST_ONLY_ 前缀。CSV 对以公式操作符开头的文本标识加前导单引号，防止表格软件解释为公式；数值坐标（包括负值）与原始 JSON 不受影响。
 
-当前不做 fixation 检测、跨参与者汇总、分组推断或显著性模型评分。σ、250ms 和 70% 均为需要真人 pilot 校验并在正式评价前冻结的初值。
+当前不做 fixation 检测、跨参与者汇总或分组推断。显著性模型评分只用于下文的候选排序，不进入眼动分析。σ、250ms 和 70% 均为需要真人 pilot 校验并在正式评价前冻结的初值。
+
+## 候选优化契约（bundle_schema_version=1.0）
+
+优化器输入为开发队列的原始 `SessionRecord` 1.0（可附研究者人工编码的反馈 `[{session_id, task_id|null, code: 'location-hard'|'distracting'}]`），方法版本 `token-search-v1`，参数全部来自 `configs/optimizer.ts` 并完整写入输出。
+
+- **尝试筛选**：同页面、`cohort=development`、`version=A`、已知任务且 `eligible_for_comparison`。被排除的尝试连同全部原因写入 `inputs.excluded`。`test-double` 只有在 `--allow-test-only` 时才被接受，此时 `test_only=true`。
+- **诊断**：每个任务至少 3 次可用尝试才判断。规则与阈值：目标首次有效命中中位数 >2000ms（未命中按最慢计入并注明次数）；目标首 3 秒份额中位数 <0.15；非目标 AOI 首 3 秒份额中位数最高者 >0.35；含放弃在内的正确率 <0.8；编码为 location-hard 的会话数 ≥2。等于阈值不触发。每条 `Finding` 带指标名、数值、阈值、比较方向、尝试数和会话 ID。
+- **候选**：`LayoutTokens` 在 `DesignTokens` 上增加 `factsPlacement`（default/raised，保持在原栏目内）、`factEmphasis`（0–2）、`heroArtScale`（0.6/0.8/1）。原始 `SessionRecord.design_tokens` 结构不变。操作集为 reduce-hero、shrink-hero-art、reduce-title、emphasize-facts、raise-facts、increase-gap、switch-layout；每个候选组合 1–2 项、互不触及同一 token，确定性排序后最多 40 个。编辑代价 R 为各 token 在取值域内的索引距离 / 跨度，类别变化计 1。
+- **约束**：每个视口（1366×768、390×844）分别检查，结果逐条保存，包括失败候选。硬约束任一失败即不评分，不删除记录。基线 A 也执行同样检查。
+- **预测**：整页按宽 W、高 round(3W/4) 的 4:3 块、25% 重叠（超过 16 块时降到不低于 10%，仍超出则该候选记错误）分块，最后一块贴底；单块短页底部补背景色并在合并时屏蔽。每块归一后羽化合并，乘 `exp(−y/(1.5·视口高))`，在 8px 网格上归一为 1。首屏另以无纵深先验的单独网格报告“第一眼”份额，不计入 J。
+- **评分**：网格单元按中心点独占归属最小 AOI（与凝视分析一致）。`A_t` 为任务目标 AOI 的预测质量，`area_normalized = A_t / 面积占比`；`D` 为 `distractor_aois`（默认 hero 的独占部分）质量；`J = Σ w_t·A_t − 0.5·D − 0.02·R`。Top-3 先按 J，再要求首个操作互不相同。仅基线与 Top-3 保存预测网格。
+- **冻结**：`frozen_schema_version=1.0`，含页面、版本（A→B）、tokens、候选 ID、候选文件 SHA-256、完整追加式决定日志（采纳/拒绝必填理由，撤销保留为独立记录）。
+
+预测网格是**模型预测注意力**，与真实凝视热图共用色阶但必须分开标注；未提供 ONNX 模型时来源为启发式 `baseline`。J 的提升不代表任务表现改善，候选必须经人工审核并在独立参与者上评估。
