@@ -26,8 +26,8 @@ export function App() {
     window.addEventListener('beforeunload', unload); window.addEventListener('pagehide', pagehide);
     return () => { window.removeEventListener('beforeunload', unload); window.removeEventListener('pagehide', pagehide); };
   }, []);
-  return <><a href="#main-content" className="skip-link">跳到主要内容</a>{!inStudy && <header className="app-header shell"><Brand/><nav aria-label="主导航"><Link to="/">研究场景</Link><Link to="/results">采集记录 ↗</Link><Link to="/debug/webgazer">WebGazer 调试</Link></nav><span className="header-label">AIAA 3800 · 研究原型</span></header>}
-    <Routes><Route path="/" element={<Home/>}/><Route path="/pages/:pageId" element={<Preview/>}/><Route path="/study/:pageId" element={<StudyRoute/>}/><Route path="/results" element={<Results/>}/><Route path="/debug/webgazer" element={<GazeDebugPage/>}/><Route path="*" element={<main id="main-content" className="shell empty-state"><h1>这个页面不存在</h1><Link to="/">返回首页</Link></main>}/></Routes>
+  return <><a href="#main-content" className="skip-link">跳到主要内容</a>{!inStudy && <header className="app-header shell"><Brand/><nav aria-label="主导航"><Link to="/">研究场景</Link><Link to="/results">采集记录 ↗</Link><Link to="/debug/webeyetrack">WebEyeTrack 调试</Link><Link to="/debug/webgazer">WebGazer 对照</Link></nav><span className="header-label">AIAA 3800 · 研究原型</span></header>}
+    <Routes><Route path="/" element={<Home/>}/><Route path="/pages/:pageId" element={<Preview/>}/><Route path="/study/:pageId" element={<StudyRoute/>}/><Route path="/results" element={<Results/>}/><Route path="/debug/webeyetrack" element={<GazeDebugPage key="webeyetrack" engine="webeyetrack"/>}/><Route path="/debug/webgazer" element={<GazeDebugPage key="webgazer" engine="webgazer"/>}/><Route path="*" element={<main id="main-content" className="shell empty-state"><h1>这个页面不存在</h1><Link to="/">返回首页</Link></main>}/></Routes>
     {!inStudy && <footer className="app-footer shell"><span>GazeCraft / Human-centered interface research</span><span>原型阶段 · 仅开发试采集</span></footer>}
   </>;
 }

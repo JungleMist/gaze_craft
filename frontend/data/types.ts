@@ -1,5 +1,5 @@
 export type PageId = 'event' | 'course';
-export type DataSource = 'webgazer' | 'test-double';
+export type DataSource = 'webeyetrack' | 'webgazer' | 'test-double';
 export type Phase = 'calibration' | 'validation' | 'task';
 export interface DesignTokens { titleSize: number; gap: number; heroHeight: number; informationLayout: 'columns' | 'stack'; }
 export interface TaskDefinition { id: string; prompt: string; targetAoi: string; acceptedAnswers: string[]; }
@@ -10,6 +10,7 @@ export interface GazeSample {
   x: number | null; y: number | null; scroll_x: number; scroll_y: number;
   valid: boolean; invalid_reason: 'tracking-lost' | 'non-finite' | 'out-of-bounds' | null;
   validation_point: number | null;
+  model_x?: number | null; model_y?: number | null; captured_at_ms?: number | null;
 }
 export interface AoiSnapshot { task_id: string; attempt_id: string; t_ms: number; scroll_x: number; scroll_y: number; viewport: [number, number]; elements: { id: string; x: number; y: number; width: number; height: number }[]; }
 export interface TaskRecord {
@@ -27,6 +28,7 @@ export interface SessionRecord {
   clock: 'performance.now relative to session start; milliseconds'; viewport: [number, number]; dpr: number;
   design_tokens: DesignTokens; capture_config: CaptureConfig; consent_at: string;
   calibration_attempts: number; validations: ValidationResult[];
+  gaze_engine?: { model_revision: string; calibration_method: string; smoothing: 'none'; clipping: false };
   samples: GazeSample[]; tasks: TaskRecord[]; aoi_snapshots: AoiSnapshot[]; events: BehaviorEvent[];
   feedback: FeedbackRecord | null; status: 'in-progress' | 'completed' | 'exited';
 }

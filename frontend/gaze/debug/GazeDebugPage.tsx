@@ -1,9 +1,11 @@
 import { memo, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { calibrationPositions, captureConfig } from '../../../configs/capture';
+import { defaultGazeEngine, type GazeEngineId } from '../../../configs/gaze';
+import { getGazeAdapter } from '../adapter';
 import { StimulusPage } from '../../pages/StimulusPage';
 import { GazeDebugController, type DebugState } from './controller';
-export function GazeDebugPage() {
-  const [controller] = useState(() => new GazeDebugController());
+export function GazeDebugPage({ engine = defaultGazeEngine }: { engine?: GazeEngineId }) {
+  const [controller] = useState(() => new GazeDebugController(() => getGazeAdapter(engine)));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [consented, setConsented] = useState(false);
   const [scene, setScene] = useState<'targets' | 'event' | 'course'>('targets');
@@ -23,7 +25,7 @@ export function GazeDebugPage() {
   }, [state.calibrationPoint, state.phase]);
   const busy = ['running', 'paused', 'resetting', 'resuming'].includes(state.phase);
   return <main id="main-content" className={`shell gaze-debug-page${state.calibrationPoint !== null ? ' calibrating' : ''}`}>
-    <div className="eyebrow">WEBGAZER / LIVE DEBUG</div><h1>看见实时视线预测</h1><p className="lead">先启动摄像头并校准，再看向不同位置，检查预测点是否跟随你的视线。</p>
+    <div className="eyebrow">{engine === 'webeyetrack' ? 'WEBEYETRACK / BLAZEGAZE' : 'WEBGAZER'} / LIVE DEBUG</div><h1>看见实时视线预测</h1><p className="lead">先启动摄像头并校准，再看向不同位置，检查预测点是否跟随你的视线。</p>
     <p className="notice">独立调试模式 · 不写入实验记录。预测点会改变视觉注意力，正式任务保持关闭。</p>
     {state.source === 'test-double' && <p className="notice danger" role="alert">TEST ONLY · 测试替身 · 非真实眼动预测</p>}
     <section className="panel debug-controls" aria-labelledby="debug-controls-heading"><div className="section-heading"><h2 id="debug-controls-heading">摄像头与预测点</h2><span className="debug-phase" role="status">{{ idle: '未启动', starting: '正在初始化…', resetting: '正在重置校准…', resuming: '正在恢复…', running: '运行中', paused: '已暂停，点击继续后恢复', error: '初始化或恢复失败' }[state.phase]}</span></div>
@@ -32,7 +34,7 @@ export function GazeDebugPage() {
       <div className="actions">
         <button className="button" disabled={!consented || busy || state.phase === 'starting'} onClick={() => void controller.start()}>{state.phase === 'error' ? '重试启动摄像头' : '启动摄像头'}</button>
         <button id="debug-calibrate" className="button secondary" disabled={state.phase !== 'running' || state.calibrationPoint !== null} onClick={() => void controller.beginCalibration()}>九点校准</button>
-        <button id="debug-pause" className="button secondary" disabled={!['running', 'paused'].includes(state.phase)} onClick={() => state.phase === 'paused' ? void controller.resume() : controller.pause()}>{state.phase === 'paused' ? '继续预测' : '暂停预测'}</button>
+        <button id="debug-pause" className="button secondary" disabled={!['running', 'paused'].includes(state.phase) || state.calibrationBusy} onClick={() => state.phase === 'paused' ? void controller.resume() : controller.pause()}>{state.phase === 'paused' ? '继续预测' : '暂停预测'}</button>
         <button className="button secondary" disabled={state.phase === 'idle'} onClick={() => controller.stop()}>停止摄像头</button>
       </div>
       <div className="debug-options"><label className="check-label"><input type="checkbox" checked={state.showPoint} onChange={event => controller.setPoint(event.target.checked)}/>显示预测点</label><label className="check-label"><input type="checkbox" checked={state.showVideo} onChange={event => controller.setVideo(event.target.checked)}/>显示摄像头预览</label><span className="small muted">{state.calibrated ? '已完成九点校准（尚未验证误差）' : '建议先完成九点校准；初始化后可能暂时没有有效预测。'}</span></div>
@@ -51,7 +53,7 @@ export function GazeDebugPage() {
         const buttons = event.currentTarget.querySelectorAll('button');
         (document.activeElement === buttons[0] ? buttons[1] : buttons[0])?.focus();
       }
-    }}><div className="calibration-instructions"><h2 id="debug-calibration-title">看着圆点，点击五次</h2><p role="status">调试校准 {state.calibrationPoint + 1} / 9 · 已点击 {state.calibrationClicks} / {captureConfig.calibrationClicks}</p><p className="small">校准期间隐藏预测点，结束后自动恢复显示。</p></div><button ref={calibrationTarget} className="calibration-dot" data-testid="debug-calibration-target" style={{ left: `${calibrationPositions[state.calibrationPoint][0] * 100}%`, top: `${calibrationPositions[state.calibrationPoint][1] * 100}%` }} aria-label={`调试校准点 ${state.calibrationPoint + 1}`} onClick={() => controller.calibrationClick()}>{captureConfig.calibrationClicks - state.calibrationClicks}</button><button className="calibration-exit text-link" onClick={() => controller.cancelCalibration()}>取消校准</button></div>}
+    }}><div className="calibration-instructions"><h2 id="debug-calibration-title">{state.calibrationFitting ? '正在适配个人眼动模型' : '看着圆点，点击五次'}</h2><p role="status">{state.calibrationFitting ? '请稍候，个人模型仅保留在本次调试内存中。' : `调试校准 ${state.calibrationPoint + 1} / 9 · 已点击 ${state.calibrationClicks} / ${captureConfig.calibrationClicks}`}</p><p className="small">校准期间隐藏预测点；请保持注视，等待新画面后再点击。</p>{state.error && <p role="alert">{state.error}</p>}</div><button ref={calibrationTarget} disabled={state.calibrationBusy} className="calibration-dot" data-testid="debug-calibration-target" style={{ left: `${calibrationPositions[state.calibrationPoint][0] * 100}%`, top: `${calibrationPositions[state.calibrationPoint][1] * 100}%` }} aria-label={`调试校准点 ${state.calibrationPoint + 1}`} onClick={() => void controller.calibrationClick()}>{captureConfig.calibrationClicks - state.calibrationClicks}</button><button className="calibration-exit text-link" onClick={() => controller.cancelCalibration()}>取消校准</button></div>}
   </main>;
 }
 function trackingText(state: DebugState) {

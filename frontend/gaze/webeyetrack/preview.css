@@ -1,0 +1,2 @@
+.webeyetrack-video { position:fixed; z-index:20; left:calc(50% - 80px); top:62%; width:160px; height:120px; object-fit:cover; transform:scaleX(-1); pointer-events:none; border-radius:8px; }
+body:has(.gaze-debug-page:not(.calibrating)) .webeyetrack-video { left:24px; top:auto; bottom:24px; }

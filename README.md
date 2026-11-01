@@ -1,6 +1,6 @@
 # GazeCraft · 视觉注意力实验室
 
-依据 [项目提案](docs/Attention_Aware_UI_Optimization_Proposal.md) 实现的前端开发原型：两个可控校园网页、WebGazer 摄像头采集、gaze 清洗、时间加权热图与 AOI 指标。只有 A 版；没有显著性预测评分或优化结果。
+依据 [项目提案](docs/Attention_Aware_UI_Optimization_Proposal.md) 实现的前端开发原型：两个可控校园网页、WebEyeTrack 摄像头采集（保留 WebGazer 对照）、gaze 清洗、时间加权热图与 AOI 指标。只有 A 版；没有显著性预测评分或优化结果。
 
 ## 多人协作与 Git 工作流
 
@@ -64,8 +64,8 @@ Impact / limitations:
 | --- | --- |
 | UI | React 19、TypeScript 5、Vite 7、React Router 7 |
 | 样式 | Tailwind CSS 4（Vite 插件）+ CSS Variables |
-| 眼动 | 官方 WebGazer.js **3.5.3**，独立单例适配器，按同意动作延迟加载 |
-| 模型 | 包内 MediaPipe Face Mesh / WASM，同源静态资源；无显著性模型 |
+| 眼动 | 默认 WebEyeTrack / BlazeGaze，保留官方 WebGazer.js **3.5.3** 对照；同意后加载 |
+| 模型 | 固定版本的 BlazeGaze、MediaPipe / WASM，同源静态资源；无显著性模型 |
 | 数据 | 浏览器内存、JSON / JSONL / CSV Blob 下载 |
 | 测试 | Vitest、Testing Library、Playwright（桌面 Chrome） |
 | 质量 | ESLint、TypeScript strict、npm lockfile |
@@ -87,7 +87,7 @@ npm run build
 npm run preview
 ```
 
-Vite 服务要支持 SPA history fallback（/study/event 等路由回退 index.html）。npm ci 的 postinstall 及 dev/build 前置脚本将包内模型复制到 public/vendor，该生成目录不入版本管理。构建产物 dist 包含全部模型，运行时无需第三方 CDN。首次下载约 18MB 的 WebGazer/模型资源，摄像头采集需要 WebGL/WASM 支持。
+Vite 服务要支持 SPA history fallback（/study/event 等路由回退 index.html）。npm ci 的 postinstall 及 dev/build 前置脚本同步模型至 public/vendor，该生成目录不入版本管理。首次安装需联网下载固定 commit 的 WebEyeTrack 模型并校验哈希；已缓存文件可离线复用。构建产物 dist 包含两种引擎的全部资源，运行时只加载选择的引擎，无需第三方 CDN。摄像头采集需要 WASM 支持，WebEyeTrack 优先使用 WebGL，无法启用时回退 CPU。
 
 ## 使用
 
@@ -96,6 +96,9 @@ Vite 服务要支持 SPA history fallback（/study/event 等路由回退 index.h
 - `/pages/course`：课程说明、学习路径、上课时间和地点，无摄像头预览。
 - `/study/event`、`/study/course`：明确同意 → 初始化摄像头 → 九点校准（每点五次点击）→ 五点独立验证 → 随机顺序的两项任务 → 四道量表和开放反馈 → 结果。
 - `/results`：当前会话或历史完整 JSON 的本地分析、时间加权热图、AOI 指标、原始数据及分析下载、清空当前会话。
+- `/debug/webeyetrack`：默认引擎的独立实时调试、九点个人校准；不写入实验会话。`/debug/webgazer` 保留对照。
+
+采集同意页可选择 WebEyeTrack 或 WebGazer。WebEyeTrack 要求每点先注视至少 500ms，并使用五个不同的有效画面；重复、闭眼、丢脸或过期画面不计入点击进度。九点完成后等待个人模型适配，再做独立验证。验证与任务点击不会训练模型。实现、依赖许可、导出字段及验证边界见 [WebEyeTrack 接入说明](docs/WebEyeTrack.md)。
 
 页面均为**虚构课程演示**；加入活动/选课清单按钮只切换当前页面的演示状态，不发出报名请求。
 
@@ -152,7 +155,7 @@ npm run test:e2e
 
 Playwright 默认使用已安装的 Google Chrome；若只安装 Chromium，可将 playwright.config.ts 中 channel: 'chrome' 去掉并运行 `npx playwright install chromium`。配置启动 localhost 服务；代理环境应设置 NO_PROXY=localhost,127.0.0.1,::1。
 
-浏览器测试通过仅 dev 环境允许的测试替身覆盖完整流程；替身数据在界面标为 TEST ONLY、每条导出带 source=test-double、文件名带 TEST_ONLY_，生产构建不启用该注入入口。另有使用**官方 WebGazer 和浏览器合成摄像头**的资源/摄像头释放冒烟测试，不能据此宣称真人定位精度已验证。
+浏览器测试通过仅 dev 环境允许的测试替身覆盖完整流程；替身数据在界面标为 TEST ONLY、每条导出带 source=test-double、文件名带 TEST_ONLY_，生产构建不启用该注入入口。另有使用**真实 WebEyeTrack / 官方 WebGazer 和浏览器合成摄像头**的资源/摄像头释放冒烟测试，以及生产构建 WebEyeTrack 冒烟检查，不能据此宣称真人定位精度已验证。
 
 正式试采集前仍需人工检查：真实摄像头授权、面部检测、九点校准、独立误差、头部/照明影响、浏览器相机指示灯退出后关闭，以及不同真实设备的结果。测试报告与截图位于 playwright-report/、test-results/（均不入版本管理）。
 

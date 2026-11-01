@@ -19,6 +19,7 @@ test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake
       };
     });
     await page.goto('/study/event');
+    await page.getByLabel('眼动引擎', { exact: true }).selectOption('webgazer');
     await page.getByRole('checkbox').check();
     await page.getByRole('button', { name: '同意并启动摄像头' }).click();
     await expect(page.getByTestId('calibration-target')).toBeVisible({ timeout: 45000 });

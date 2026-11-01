@@ -1,4 +1,5 @@
 import { calibrationPositions, captureConfig } from '../../../configs/capture';
+import { defaultGazeEngine } from '../../../configs/gaze';
 import { classifyGaze } from '../../data/metrics';
 import type { DataSource } from '../../data/types';
 import { cameraError, getGazeAdapter, type GazeAdapter } from '../adapter';
@@ -8,10 +9,11 @@ export interface DebugState {
   phase: DebugPhase; source: DataSource; error: string; showPoint: boolean; showVideo: boolean;
   sample: Prediction | null; total: number; valid: number; hz: number;
   calibrationPoint: number | null; calibrationClicks: number; calibrated: boolean;
+  calibrationBusy: boolean; calibrationFitting: boolean;
 }
 const initialState = (): DebugState => ({
-  phase: 'idle', source: 'webgazer', error: '', showPoint: true, showVideo: true,
-  sample: null, total: 0, valid: 0, hz: 0, calibrationPoint: null, calibrationClicks: 0, calibrated: false,
+  phase: 'idle', source: defaultGazeEngine, error: '', showPoint: true, showVideo: true,
+  sample: null, total: 0, valid: 0, hz: 0, calibrationPoint: null, calibrationClicks: 0, calibrated: false, calibrationBusy: false, calibrationFitting: false,
 });
 // A separate consumer of the shared camera adapter. It never creates or modifies
 // study.session, records gaze arrays, or adds a second WebGazer listener.
@@ -58,7 +60,7 @@ export class GazeDebugController {
         ++this.total; if (sample.valid) ++this.valid;
         this.recentTimes.push(this.latest.received_at);
         this.recentTimes = this.recentTimes.filter(time => time > performance.now() - 1000);
-      });
+      }, error => { if (generation === this.generation) this.fail(error); });
       if (generation !== this.generation) return;
       this.adapter.preview(this.state.showVideo);
       this.update({ phase: 'running' });
@@ -104,20 +106,42 @@ export class GazeDebugController {
       if (generation !== this.generation) return;
       if (this.interrupted || document.hidden) { this.adapter?.pause(); this.update({ phase: 'paused' }); return; }
       this.adapter?.preview(this.state.showVideo);
-      this.update({ phase: 'running', calibrationPoint: 0 });
+      this.update({ phase: 'running', calibrationPoint: 0, calibrationBusy: false, calibrationFitting: false, error: '' });
+      this.adapter?.beginCalibrationPoint?.();
     } catch (error) { if (generation === this.generation) this.fail(error); }
   }
-  calibrationClick() {
-    if (this.state.phase !== 'running' || this.state.calibrationPoint === null) return;
+  async calibrationClick() {
+    if (this.state.phase !== 'running' || this.state.calibrationPoint === null || this.state.calibrationBusy) return;
+    const generation = this.generation; const point = this.state.calibrationPoint;
     const [x, y] = calibrationPositions[this.state.calibrationPoint];
-    this.adapter?.calibrate(x * window.innerWidth, y * window.innerHeight);
-    const clicks = this.state.calibrationClicks + 1;
-    if (clicks < captureConfig.calibrationClicks) this.update({ calibrationClicks: clicks });
-    else if (this.state.calibrationPoint < calibrationPositions.length - 1) this.update({ calibrationPoint: this.state.calibrationPoint + 1, calibrationClicks: 0 });
-    else { this.clearLiveSample(); this.update({ calibrationPoint: null, calibrationClicks: 0, calibrated: true, sample: null }); }
+    this.update({ calibrationBusy: true, error: '' });
+    try {
+      await this.adapter?.calibrate(x * window.innerWidth, y * window.innerHeight);
+      if (generation !== this.generation || this.state.phase !== 'running' || this.state.calibrationPoint !== point) return;
+      const clicks = this.state.calibrationClicks + 1;
+      if (clicks < captureConfig.calibrationClicks) this.update({ calibrationClicks: clicks });
+      else if (point < calibrationPositions.length - 1) { this.update({ calibrationPoint: point + 1, calibrationClicks: 0 }); this.adapter?.beginCalibrationPoint?.(); }
+      else {
+        this.update({ calibrationFitting: true });
+        await this.adapter?.finishCalibration?.();
+        if (generation === this.generation && this.state.phase === 'running' && this.state.calibrationPoint === point) {
+          this.clearLiveSample(); this.update({ calibrationPoint: null, calibrationClicks: 0, calibrated: true, sample: null });
+        }
+      }
+    } catch (error) {
+      if (generation !== this.generation || this.state.phase !== 'running' || this.state.calibrationPoint !== point) return;
+      if (this.state.calibrationFitting) this.fail(error);
+      else this.update({ error: error instanceof Error ? error.message : '未获得有效校准样本，请重试。' });
+    } finally { if (generation === this.generation) this.update({ calibrationBusy: false, calibrationFitting: false }); }
   }
   cancelCalibration() {
     if (this.state.calibrationPoint === null) return;
+    if (this.state.calibrationBusy) this.pause();
+    // The worker processes requests in order, so this reset runs after an in-flight fit and discards it.
+    if (this.state.calibrationFitting) {
+      const generation = this.generation;
+      void Promise.resolve(this.adapter?.reset()).catch(error => { if (generation === this.generation) this.fail(error); });
+    }
     this.clearLiveSample(); this.update({ calibrationPoint: null, calibrationClicks: 0, calibrated: false, sample: null });
   }
   resized() {
@@ -128,6 +152,6 @@ export class GazeDebugController {
   }
   stop() {
     ++this.generation; clearInterval(this.timer); this.adapter?.stop(); this.clearLiveSample();
-    this.update({ phase: 'idle', sample: null, hz: 0, calibrationPoint: null, calibrationClicks: 0, calibrated: false, error: '' });
+    this.update({ phase: 'idle', sample: null, hz: 0, calibrationPoint: null, calibrationClicks: 0, calibrated: false, calibrationBusy: false, calibrationFitting: false, error: '' });
   }
 }

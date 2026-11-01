@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { calibrationPositions, validationPositions, captureConfig } from '../../configs/capture';
+import type { GazeEngineId } from '../../configs/gaze';
 import { isPageId, pages } from '../../configs/pages';
 import { captureAois } from '../data/aoi';
 import type { FeedbackRecord } from '../data/types';
@@ -34,7 +35,7 @@ function Study({ pageId }: { pageId: 'event' | 'course' }) {
     {state.stage === 'consent' && <Consent pageId={pageId}/>}
     {state.stage === 'loading' && <main className="study-card"><div className="eyebrow">CAMERA / INITIALIZING</div><h1 tabIndex={-1}>正在初始化摄像头</h1><p role="status">请在浏览器提示中允许摄像头访问。首次加载眼动模型可能需要一些时间。</p><p className="muted">如长时间没有响应，可退出后检查网络和网站权限，再重新开始。</p><button className="button secondary" onClick={exit}>取消并退出</button></main>}
     {state.stage === 'error' && <main className="study-card"><h1 tabIndex={-1}>暂时无法开始采集</h1><p role="alert" className="notice danger">{state.error}</p><div className="actions"><button className="button" onClick={() => void study.consent()}>重试初始化</button><Link className="button secondary" to={`/pages/${pageId}`}>无摄像头预览</Link><Link className="text-link" to="/results">下载已有记录</Link></div></main>}
-    {state.stage === 'calibration' && <Calibration point={state.calibrationPoint} clicks={state.calibrationClicks} lost={state.trackingLost} exit={exit}/>}
+    {state.stage === 'calibration' && <Calibration point={state.calibrationPoint} clicks={state.calibrationClicks} lost={state.trackingLost} busy={state.calibrationBusy} fitting={state.calibrationFitting} error={state.error} exit={exit}/>}
     {state.stage === 'validation-ready' && <main className="study-card"><div className="eyebrow">INDEPENDENT VALIDATION</div><h1 tabIndex={-1}>接下来，验证定位误差</h1><p>保持头部与座位不变，依次注视五个圆点。每个圆点停留 2 秒，不需要点击。验证数据不会用于训练。</p><p className="muted">请先阅读说明，再开始；此阶段请勿切换标签页或改变窗口大小。</p><button className="button" onClick={() => study.startValidation()}>开始五点验证</button></main>}
     {state.stage === 'validation' && <main className="calibration-screen"><div className="calibration-instructions"><h1>注视圆点，不要点击</h1><p role="status">验证点 {state.validationIndex + 1} / 5{state.trackingLost ? ' · 跟踪暂时丢失，请正对摄像头' : ''}</p></div><div className="validation-dot" data-testid="validation-target" aria-label={`验证点 ${state.validationIndex + 1}`} style={{ left: `${validationPositions[state.validationIndex][0] * 100}%`, top: `${validationPositions[state.validationIndex][1] * 100}%` }}/><button className="calibration-exit text-link" onClick={exit}>退出采集</button></main>}
     {state.stage === 'quality' && <Quality/>}
@@ -45,20 +46,22 @@ function Study({ pageId }: { pageId: 'event' | 'course' }) {
   </div>;
 }
 function Consent({ pageId }: { pageId: 'event' | 'course' }) {
+  const state = useSyncExternalStore(study.subscribe, study.getSnapshot);
   const [agreed, setAgreed] = useState(false);
   const [replace, setReplace] = useState(false);
   const previous = !!study.session;
-  return <main className="study-card"><div className="eyebrow">BEFORE WE BEGIN / DEVELOPMENT PILOT</div><h1 tabIndex={-1}>让每一次注视，都有知情同意。</h1><p className="lead">你将浏览一个{pages[pageId].name}，完成两项信息查找任务，并回答简短问卷。</p><ul className="consent-list"><li><strong>摄像头仅在本地处理</strong><p>WebGazer 在浏览器推断注视坐标，不录制或上传视频、人脸图片。</p></li><li><strong>只采集必要的匿名数据</strong><p>记录坐标、时间、校准误差、点击与滚动、任务答案和反馈，不收集姓名。</p></li><li><strong>随时可以退出与清空</strong><p>数据仅留在本页内存，退出保留已采集记录供下载；清空或刷新后无法恢复。</p></li><li><strong>这是一项开发试采集</strong><p>普通摄像头有定位误差，结果用于较大区域的探索分析，不代表专业眼动仪精度。眼动模型由本站提供，首次加载需要下载模型资源。</p></li></ul>
+  return <main className="study-card"><div className="eyebrow">BEFORE WE BEGIN / DEVELOPMENT PILOT</div><h1 tabIndex={-1}>让每一次注视，都有知情同意。</h1><p className="lead">你将浏览一个{pages[pageId].name}，完成两项信息查找任务，并回答简短问卷。</p><ul className="consent-list"><li><strong>摄像头仅在本地处理</strong><p>眼动引擎在浏览器推断注视坐标，不录制或上传视频、人脸图片；个人校准特征只在当前会话内存中使用，停止后清除。</p></li><li><strong>只采集必要的匿名数据</strong><p>记录坐标、时间、校准误差、点击与滚动、任务答案和反馈，不收集姓名。</p></li><li><strong>随时可以退出与清空</strong><p>数据仅留在本页内存，退出保留已采集记录供下载；清空或刷新后无法恢复。</p></li><li><strong>这是一项开发试采集</strong><p>普通摄像头有定位误差，结果用于较大区域的探索分析，不代表专业眼动仪精度。眼动模型由本站提供，首次加载需要下载模型资源。</p></li></ul>
+    <label className="field-label">眼动引擎<select aria-label="眼动引擎" value={state.engine} onChange={event => study.selectEngine(event.target.value as GazeEngineId)}><option value="webeyetrack">WebEyeTrack / BlazeGaze</option><option value="webgazer">WebGazer（对照）</option></select></label>
     <p className="notice">桌面 Chrome / Edge · 建议视口 1366 × 768 · 保持照明、座位与窗口尺寸稳定。</p>
     {previous && <label className="check-label"><input type="checkbox" checked={replace} onChange={e => setReplace(e.target.checked)}/>我已导出或不再需要上一会话，允许新采集替换当前内存记录。</label>}
     <label className="check-label"><input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)}/>我已阅读说明，自愿参与并同意使用摄像头采集上述匿名数据。</label>
     <div className="actions"><button className="button" disabled={!agreed || (previous && !replace)} onClick={() => void study.consent()}>同意并启动摄像头</button><Link className="text-link" to={`/pages/${pageId}`}>仅预览，不使用摄像头 →</Link></div>
   </main>;
 }
-function Calibration({ point, clicks, lost, exit }: { point: number; clicks: number; lost: boolean; exit: () => void }) {
+function Calibration({ point, clicks, lost, busy, fitting, error, exit }: { point: number; clicks: number; lost: boolean; busy: boolean; fitting: boolean; error: string; exit: () => void }) {
   const target = useRef<HTMLButtonElement>(null);
   useEffect(() => { target.current?.focus(); }, [point]);
-  return <main className="calibration-screen"><div className="calibration-instructions"><h1>看着圆点，点击五次</h1><p role="status">校准点 {point + 1} / 9 · 已点击 {clicks} / 5{lost ? ' · 跟踪丢失，请正对摄像头' : ''}</p><p className="small">头部保持稳定。也可注视圆点后用空格键点击。</p></div><button ref={target} className="calibration-dot" data-testid="calibration-target" aria-label={`校准点 ${point + 1}，已点击 ${clicks} 次`} style={{ left: `${calibrationPositions[point][0] * 100}%`, top: `${calibrationPositions[point][1] * 100}%` }} onClick={() => study.calibrationClick()}>{5 - clicks}</button><button className="calibration-exit text-link" onClick={exit}>退出采集</button></main>;
+  return <main className="calibration-screen"><div className="calibration-instructions"><h1>{fitting ? '正在适配个人眼动模型' : '看着圆点，点击五次'}</h1><p role="status">{fitting ? '请稍候，完成后将进入独立验证。' : `校准点 ${point + 1} / 9 · 已点击 ${clicks} / 5${lost ? ' · 跟踪丢失，请正对摄像头' : ''}`}</p><p className="small">头部保持稳定。也可注视圆点后用空格键点击；等待新画面后再点击。</p>{error && <p role="alert">{error}</p>}</div><button ref={target} disabled={busy} className="calibration-dot" data-testid="calibration-target" aria-label={`校准点 ${point + 1}，已点击 ${clicks} 次`} style={{ left: `${calibrationPositions[point][0] * 100}%`, top: `${calibrationPositions[point][1] * 100}%` }} onClick={() => void study.calibrationClick()}>{5 - clicks}</button><button className="calibration-exit text-link" onClick={exit}>退出采集</button></main>;
 }
 function Quality() {
   const result = study.session?.validations.at(-1);

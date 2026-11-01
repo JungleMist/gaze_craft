@@ -1,9 +1,15 @@
 import type { DataSource } from '../data/types';
-export type GazeListener = (data: { x: number; y: number } | null, elapsed: number) => void;
+import { defaultGazeEngine, type GazeEngineId } from '../../configs/gaze';
+import { WebEyeTrackAdapter } from './webeyetrack/adapter';
+export interface GazeData { x: number; y: number; model_x?: number; model_y?: number; captured_at?: number; }
+export type GazeListener = (data: GazeData | null, elapsed: number) => void;
 export interface GazeAdapter {
   readonly source: DataSource;
-  start(listener: GazeListener): Promise<void>;
-  calibrate(x: number, y: number): void;
+  readonly metadata?: { model_revision: string; calibration_method: string; smoothing: 'none'; clipping: false };
+  start(listener: GazeListener, onError?: (error: unknown) => void): Promise<void>;
+  calibrate(x: number, y: number): Promise<void> | void;
+  beginCalibrationPoint?(): void;
+  finishCalibration?(): Promise<void>;
   preview(show: boolean): void;
   pause(): void;
   resume(): Promise<void> | void;
@@ -119,9 +125,10 @@ export class WebGazerAdapter implements GazeAdapter {
   async reset() { await this.engine?.clearData(); }
 }
 const realAdapter = new WebGazerAdapter();
-export function getGazeAdapter(): GazeAdapter {
+const webEyeTrackAdapter = new WebEyeTrackAdapter();
+export function getGazeAdapter(engine: GazeEngineId = defaultGazeEngine): GazeAdapter {
   // Injected only by browser tests against a Vite dev server. Production has no fake-data route or toggle.
-  return import.meta.env.DEV && window.__GAZECRAFT_TEST_ADAPTER__ ? window.__GAZECRAFT_TEST_ADAPTER__ : realAdapter;
+  return import.meta.env.DEV && window.__GAZECRAFT_TEST_ADAPTER__ ? window.__GAZECRAFT_TEST_ADAPTER__ : engine === 'webeyetrack' ? webEyeTrackAdapter : realAdapter;
 }
 export function cameraError(error: unknown) {
   if (error instanceof DOMException) {

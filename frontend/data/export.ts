@@ -18,14 +18,17 @@ export function serializeSession(session: SessionRecord, format: 'json' | 'jsonl
       // Share the same preceding validation with the nested analysis summary.
       const validation = analysis.attempts[index].quality.validation;
       return JSON.stringify({ schema_version: session.schema_version, source: session.source, session_id: session.session_id, participant_id: session.participant_id,
-        cohort: session.cohort, page_id: session.page_id, version: session.version,
+        cohort: session.cohort, page_id: session.page_id, version: session.version, gaze_engine: session.gaze_engine,
         calibration_error_px: validation?.error_px ?? null, valid_gaze_ratio: validRatio(gaze),
         ...task, feedback_text: session.feedback?.text ?? '', feedback: session.feedback,
         gaze_analysis: { method_version: analysis.config.method_version, config: analysis.config, quality: analysis.attempts[index].quality, aoi_metrics: analysis.attempts[index].aoi_metrics } });
     }).join('\n') + (session.tasks.length ? '\n' : '');
   }
-  const columns = ['source', 'session_id', 'participant_id', 'page_id', 'version', 'phase', 'task_id', 'attempt_id', 't_ms', 'engine_elapsed_ms', 'x', 'y', 'scroll_x', 'scroll_y', 'valid', 'invalid_reason', 'validation_point'] as const;
-  return [columns.join(','), ...session.samples.map(sample => columns.map(key => csvCell(key in sample ? sample[key as keyof typeof sample] : session[key as keyof SessionRecord])).join(','))].join('\r\n');
+  const columns = ['source', 'session_id', 'participant_id', 'page_id', 'version', 'phase', 'task_id', 'attempt_id', 't_ms', 'engine_elapsed_ms', 'x', 'y', 'scroll_x', 'scroll_y', 'valid', 'invalid_reason', 'validation_point', 'captured_at_ms', 'model_x', 'model_y', 'model_revision', 'calibration_method', 'smoothing', 'clipping'];
+  return [columns.join(','), ...session.samples.map(sample => {
+    const record: Record<string, unknown> = { ...session, ...session.gaze_engine, ...sample };
+    return columns.map(key => csvCell(record[key])).join(',');
+  })].join('\r\n');
 }
 export function downloadSession(session: SessionRecord, format: 'json' | 'jsonl' | 'csv') {
   const mime = format === 'csv' ? 'text/csv' : format === 'jsonl' ? 'application/x-ndjson' : 'application/json';

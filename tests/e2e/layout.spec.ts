@@ -3,7 +3,7 @@ for (const width of [390, 768, 1366]) {
   test(`all pages reflow without overflow at ${width}px`, async ({ page }) => {
     const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['/', '/pages/event', '/pages/course', '/study/event', '/results']) {
+    for (const path of ['/', '/pages/event', '/pages/course', '/study/event', '/results', '/debug/webeyetrack']) {
       await page.goto(path);
       await expect(page.locator('h1')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

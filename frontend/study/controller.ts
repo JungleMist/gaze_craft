@@ -1,12 +1,13 @@
 import { captureConfig, calibrationPositions, validationPositions } from '../../configs/capture';
+import { defaultGazeEngine, type GazeEngineId } from '../../configs/gaze';
 import { pages } from '../../configs/pages';
 import { activeDuration, classifyGaze, evaluateValidation, isCorrect, validationPoint } from '../data/metrics';
 import type { BehaviorEvent, FeedbackRecord, PageId, SessionRecord, TaskRecord, ValidationPoint } from '../data/types';
-import { cameraError, getGazeAdapter, type GazeAdapter } from '../gaze/adapter';
+import { cameraError, getGazeAdapter, type GazeAdapter, type GazeData } from '../gaze/adapter';
 export type Stage = 'consent' | 'loading' | 'calibration' | 'validation-ready' | 'validation' | 'quality' | 'intro' | 'task' | 'paused' | 'feedback' | 'finished' | 'error';
-export interface StudyState { stage: Stage; pageId: PageId; calibrationPoint: number; calibrationClicks: number; validationIndex: number; taskIndex: number; error: string; trackingLost: boolean; }
+export interface StudyState { stage: Stage; pageId: PageId; engine: GazeEngineId; calibrationBusy: boolean; calibrationFitting: boolean; calibrationPoint: number; calibrationClicks: number; validationIndex: number; taskIndex: number; error: string; trackingLost: boolean; }
 export class StudyController {
-  private state: StudyState = { stage: 'consent', pageId: 'event', calibrationPoint: 0, calibrationClicks: 0, validationIndex: 0, taskIndex: 0, error: '', trackingLost: false };
+  private state: StudyState = { stage: 'consent', pageId: 'event', engine: defaultGazeEngine, calibrationBusy: false, calibrationFitting: false, calibrationPoint: 0, calibrationClicks: 0, validationIndex: 0, taskIndex: 0, error: '', trackingLost: false };
   private listeners = new Set<() => void>();
   session: SessionRecord | null = null;
   private adapter?: GazeAdapter;
@@ -31,28 +32,39 @@ export class StudyController {
   now = () => performance.now() - this.origin;
   get currentTask() { return pages[this.state.pageId].tasks[this.taskOrder[this.state.taskIndex]]; }
   get currentAttemptId() { return this.attemptId; }
+  selectEngine(engine: GazeEngineId) { if (['consent', 'error'].includes(this.state.stage)) this.update({ engine }); }
   configure(pageId: PageId) { if (this.state.pageId === pageId && this.state.stage !== 'finished') return; this.exit('navigation'); this.update({ stage: 'consent', pageId, taskIndex: 0, error: '' }); }
   async consent() {
     if (!['consent', 'error'].includes(this.state.stage)) return;
+    // A runtime failure ends the session as 'exited' with collected data; route
+    // through consent so replacing it requires the explicit confirmation there.
+    if (this.state.stage === 'error' && this.session?.status === 'exited') { this.update({ stage: 'consent', error: '' }); return; }
     this.stopTimers(); this.adapter?.stop();
     const generation = ++this.generation;
-    this.adapter = getGazeAdapter(); this.origin = performance.now();
+    this.adapter = getGazeAdapter(this.state.engine); this.origin = performance.now();
     this.viewport = [window.innerWidth, window.innerHeight];
     this.taskOrder = crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? [1, 0] : [0, 1];
     this.session = { schema_version: '1.0', session_id: crypto.randomUUID(), participant_id: `anon_${crypto.randomUUID()}`,
       source: this.adapter.source, cohort: 'development', page_id: this.state.pageId, version: 'A', created_at: new Date().toISOString(),
       clock: 'performance.now relative to session start; milliseconds', viewport: [...this.viewport], dpr: window.devicePixelRatio,
       design_tokens: { ...pages[this.state.pageId].tokens }, capture_config: { ...captureConfig }, consent_at: new Date().toISOString(),
-      calibration_attempts: 0, validations: [], samples: [], tasks: [], aoi_snapshots: [], events: [], feedback: null, status: 'in-progress' };
+      calibration_attempts: 0, validations: [], samples: [], tasks: [], aoi_snapshots: [], events: [], feedback: null, status: 'in-progress',
+      ...(this.adapter.metadata ? { gaze_engine: { ...this.adapter.metadata } } : {}) };
     this.update({ stage: 'loading', error: '', taskIndex: 0, trackingLost: false });
+    const session = this.session;
     try {
-      await this.adapter.start((data, elapsed) => this.receive(data, elapsed));
+      await this.adapter.start((data, elapsed) => { if (session === this.session && session.status === 'in-progress') this.receive(data, elapsed); }, error => {
+        if (session !== this.session || session.status !== 'in-progress') return;
+        this.finishTask('', 'exited'); this.stopTimers(); this.adapter?.stop();
+        if (this.session) this.session.status = 'exited';
+        this.update({ stage: 'error', error: cameraError(error) });
+      });
       if (generation !== this.generation) return;
       if (document.hidden) { this.adapter.pause(); this.update({ stage: 'paused' }); return; }
       this.beginCalibration();
     } catch (error) { if (generation === this.generation) { this.adapter.stop(); this.update({ stage: 'error', error: cameraError(error) }); } }
   }
-  private receive(data: { x: number; y: number } | null, elapsed: number) {
+  private receive(data: GazeData | null, elapsed: number) {
     const stage = this.state.stage;
     if (!this.session || !['calibration', 'validation', 'task'].includes(stage)) return;
     const gaze = classifyGaze(data, window.innerWidth, window.innerHeight);
@@ -61,7 +73,9 @@ export class StudyController {
     if (stage === 'validation' && this.now() - this.pointStart < captureConfig.validationSettleMs) return;
     this.session.samples.push({ ...gaze, t_ms: this.now(), engine_elapsed_ms: Number.isFinite(elapsed) ? elapsed : null,
       phase: stage as 'calibration' | 'validation' | 'task', task_id: stage === 'task' ? this.currentTask.id : null, attempt_id: stage === 'task' ? this.attemptId : null,
-      scroll_x: window.scrollX, scroll_y: window.scrollY, validation_point: stage === 'validation' ? this.state.validationIndex : null });
+      scroll_x: window.scrollX, scroll_y: window.scrollY, validation_point: stage === 'validation' ? this.state.validationIndex : null,
+      ...(this.adapter?.source === 'webeyetrack' ? { model_x: Number.isFinite(data?.model_x) ? data!.model_x : null,
+        model_y: Number.isFinite(data?.model_y) ? data!.model_y : null, captured_at_ms: Number.isFinite(data?.captured_at) ? data!.captured_at! - this.origin : null } : {}) });
   }
   private monitorTracking() {
     clearInterval(this.lostTimer); this.lastValid = performance.now();
@@ -84,22 +98,40 @@ export class StudyController {
     ++this.session.calibration_attempts;
     this.viewport = [window.innerWidth, window.innerHeight];
     window.scrollTo(0, 0); this.resumeCamera(); this.adapter?.preview(true);
-    this.update({ stage: 'calibration', calibrationPoint: 0, calibrationClicks: 0, trackingLost: false, error: '' }); this.monitorTracking();
+    this.update({ stage: 'calibration', calibrationPoint: 0, calibrationClicks: 0, calibrationBusy: false, calibrationFitting: false, trackingLost: false, error: '' }); this.monitorTracking();
+    this.adapter?.beginCalibrationPoint?.();
   }
   async recalibrate() {
     this.stopTimers(); this.adapter?.pause();
     const generation = ++this.generation;
     try { await this.adapter?.reset(); if (generation === this.generation) this.beginCalibration(); }
-    catch { this.update({ stage: 'error', error: '校准重置失败，请退出并重新开始。' }); this.adapter?.stop(); }
+    catch { if (generation === this.generation) { this.update({ stage: 'error', error: '校准重置失败，请退出并重新开始。' }); this.adapter?.stop(); } }
   }
-  calibrationClick() {
-    if (this.state.stage !== 'calibration') return;
+  async calibrationClick() {
+    if (this.state.stage !== 'calibration' || this.state.calibrationBusy) return;
+    const generation = this.generation;
     const [x, y] = calibrationPositions[this.state.calibrationPoint];
-    this.adapter?.calibrate(x * window.innerWidth, y * window.innerHeight);
-    const count = this.state.calibrationClicks + 1;
-    if (count < captureConfig.calibrationClicks) this.update({ calibrationClicks: count });
-    else if (this.state.calibrationPoint < 8) this.update({ calibrationPoint: this.state.calibrationPoint + 1, calibrationClicks: 0 });
-    else { this.adapter?.preview(false); this.update({ stage: 'validation-ready' }); }
+    this.update({ calibrationBusy: true, error: '' });
+    try {
+      await this.adapter?.calibrate(x * window.innerWidth, y * window.innerHeight);
+      if (generation !== this.generation || this.state.stage !== 'calibration') return;
+      const count = this.state.calibrationClicks + 1;
+      if (count < captureConfig.calibrationClicks) this.update({ calibrationClicks: count });
+      else if (this.state.calibrationPoint < 8) { this.update({ calibrationPoint: this.state.calibrationPoint + 1, calibrationClicks: 0 }); this.adapter?.beginCalibrationPoint?.(); }
+      else {
+        this.update({ calibrationFitting: true }); this.adapter?.preview(false);
+        await this.adapter?.finishCalibration?.();
+        if (generation === this.generation && this.state.stage === 'calibration') this.update({ stage: 'validation-ready' });
+      }
+    } catch (error) {
+      if (generation !== this.generation || this.state.stage !== 'calibration') return;
+      if (this.state.calibrationFitting) {
+        await this.recalibrate();
+        if (this.state.stage === 'calibration') this.update({ error: '个人模型适配失败，本轮已重置，请重新完成九点校准。' });
+      } else this.update({ error: error instanceof Error ? error.message : '未获得有效校准样本，请重试。' });
+    } finally {
+      if (generation === this.generation) this.update({ calibrationBusy: false, calibrationFitting: false });
+    }
   }
   startValidation() {
     if (this.state.stage !== 'validation-ready') return;

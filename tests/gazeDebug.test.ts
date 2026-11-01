@@ -50,13 +50,24 @@ describe('isolated WebGazer debug controller', () => {
   it('calibrates exactly nine points with five clicks without showing the prediction marker', async () => {
     await debug.start(); await debug.beginCalibration();
     listener({ x: 120, y: 230 }, 0); expect(debug.getVisiblePrediction()).toBeNull();
-    for (let i = 0; i < 45; i++) debug.calibrationClick();
+    for (let i = 0; i < 45; i++) await debug.calibrationClick();
     expect(adapter.calibrate).toHaveBeenCalledTimes(45);
     expect(debug.getSnapshot()).toMatchObject({ calibrationPoint: null, calibrated: true });
     expect(debug.getVisiblePrediction()).toBeNull();
     listener({ x: 120, y: 230 }, 0); expect(debug.getVisiblePrediction()).not.toBeNull();
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 900 });
     debug.resized(); expect(debug.getSnapshot()).toMatchObject({ phase: 'paused', calibrated: false });
+  });
+  it('discards an in-flight personal fit when calibration is cancelled', async () => {
+    let finishFit: () => void = () => {};
+    adapter.finishCalibration = vi.fn(() => new Promise<void>(resolve => { finishFit = resolve; }));
+    await debug.start(); await debug.beginCalibration(); vi.mocked(adapter.reset).mockClear();
+    for (let i = 0; i < 44; i++) await debug.calibrationClick();
+    const fitting = debug.calibrationClick(); await vi.advanceTimersByTimeAsync(0);
+    expect(debug.getSnapshot().calibrationFitting).toBe(true);
+    debug.cancelCalibration(); expect(adapter.reset).toHaveBeenCalledTimes(1);
+    finishFit(); await fitting;
+    expect(debug.getSnapshot()).toMatchObject({ phase: 'paused', calibrated: false, calibrationPoint: null, calibrationFitting: false });
   });
   it('cancels pending startup and ignores callbacks after stop', async () => {
     let resolveStart: () => void = () => {};

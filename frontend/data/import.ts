@@ -18,7 +18,8 @@ export function parseSessionJson(contents: string): SessionRecord {
   let input: unknown;
   try { input = JSON.parse(contents); } catch { return fail('无法读取 JSON。请选择下载的完整会话 JSON，不支持 JSONL 或 CSV。'); }
   if (!object(input) || input.schema_version !== '1.0') return fail('仅支持 schema_version=1.0 的完整会话 JSON。');
-  if (!oneOf(input.source, ['webgazer', 'test-double'])) return fail('会话缺少有效的数据来源标记。');
+  if (!oneOf(input.source, ['webeyetrack', 'webgazer', 'test-double'])) return fail('会话缺少有效的数据来源标记。');
+  if (input.gaze_engine !== undefined && (!object(input.gaze_engine) || !text(input.gaze_engine.model_revision) || !text(input.gaze_engine.calibration_method) || input.gaze_engine.smoothing !== 'none' || input.gaze_engine.clipping !== false)) return fail('眼动引擎配置无效。');
   if (!text(input.session_id) || !input.session_id || !text(input.participant_id) || !input.participant_id || !oneOf(input.page_id, ['event', 'course']) || input.version !== 'A' || input.cohort !== 'development' || !oneOf(input.status, ['in-progress', 'completed', 'exited'])) return fail('会话标识、页面版本或队列不受支持。');
   if (!viewport(input.viewport) || !number(input.dpr) || input.dpr <= 0 || !number(input.calibration_attempts) || input.calibration_attempts < 0 || !text(input.created_at) || !text(input.consent_at) || input.clock !== 'performance.now relative to session start; milliseconds') return fail('会话视口、时间或采集元信息不完整。');
   const tokens = input.design_tokens;
@@ -29,7 +30,7 @@ export function parseSessionJson(contents: string): SessionRecord {
   const tasks = new Map(input.tasks.map(t => [t.attempt_id, t.task_id]));
   if (tasks.size !== input.tasks.length) return fail('任务 attempt_id 重复，无法可靠关联样本。');
   const associated = (value: Obj): boolean => text(value.attempt_id) && text(value.task_id) && tasks.has(value.attempt_id) && tasks.get(value.attempt_id) === value.task_id;
-  if (!arrayOf(input.samples, s => oneOf(s.phase, ['calibration', 'validation', 'task']) && number(s.t_ms) && nullableNumber(s.engine_elapsed_ms) && nullableNumber(s.x) && nullableNumber(s.y) && number(s.scroll_x) && number(s.scroll_y) && boolean(s.valid) && oneOf(s.invalid_reason, [null, 'tracking-lost', 'non-finite', 'out-of-bounds']) && nullableNumber(s.validation_point) && (s.phase === 'task' ? associated(s) : s.task_id === null && s.attempt_id === null))) return fail('眼动样本结构或任务关联无效；请导出已结束任务的完整 JSON。');
+  if (!arrayOf(input.samples, s => oneOf(s.phase, ['calibration', 'validation', 'task']) && number(s.t_ms) && nullableNumber(s.engine_elapsed_ms) && nullableNumber(s.x) && nullableNumber(s.y) && ['model_x', 'model_y', 'captured_at_ms'].every(key => s[key] === undefined || nullableNumber(s[key])) && number(s.scroll_x) && number(s.scroll_y) && boolean(s.valid) && oneOf(s.invalid_reason, [null, 'tracking-lost', 'non-finite', 'out-of-bounds']) && nullableNumber(s.validation_point) && (s.phase === 'task' ? associated(s) : s.task_id === null && s.attempt_id === null))) return fail('眼动样本结构或任务关联无效；请导出已结束任务的完整 JSON。');
   if (!arrayOf(input.aoi_snapshots, s => associated(s) && number(s.t_ms) && boundedCoordinate(s.scroll_x) && boundedCoordinate(s.scroll_y) && viewport(s.viewport) && arrayOf(s.elements, e => text(e.id) && !!e.id && [e.x, e.y, e.width, e.height].every(boundedCoordinate) && (e.width as number) >= 0 && (e.height as number) >= 0))) return fail('AOI 快照结构或任务关联无效。');
   if (!arrayOf(input.events, e => oneOf(e.type, ['click', 'scroll', 'visibility', 'pause', 'resume', 'resize']) && number(e.t_ms) && nullableText(e.task_id) && nullableText(e.attempt_id) && (e.attempt_id === null ? e.task_id === null : associated(e)) && object(e.detail) && Object.values(e.detail).every(v => v === null || text(v) || number(v) || boolean(v)))) return fail('行为事件结构或任务关联无效。');
   if (!arrayOf(input.validations, v => number(v.started_at_ms) && number(v.ended_at_ms) && nullableNumber(v.error_px) && number(v.valid_ratio) && v.valid_ratio >= 0 && v.valid_ratio <= 1 && boolean(v.passed) && arrayOf(v.points, p => [p.x, p.y, p.sample_count, p.valid_count].every(number) && nullableNumber(p.error_px)))) return fail('独立验证记录不完整。');
@@ -37,10 +38,11 @@ export function parseSessionJson(contents: string): SessionRecord {
   // Project only declared fields. Imported engine payloads/unknown fields never enter exports.
   const project = (record: Obj, keys: string[]): Obj => Object.fromEntries(keys.map(key => [key, record[key]]));
   const result = project(input, ['schema_version', 'session_id', 'participant_id', 'source', 'cohort', 'page_id', 'version', 'created_at', 'clock', 'viewport', 'dpr', 'consent_at', 'calibration_attempts', 'status']);
+  if (object(input.gaze_engine)) result.gaze_engine = project(input.gaze_engine, ['model_revision', 'calibration_method', 'smoothing', 'clipping']);
   result.design_tokens = project(tokens, ['titleSize', 'gap', 'heroHeight', 'informationLayout']);
   result.capture_config = project(config, ['calibrationClicks', 'validationDurationMs', 'validationSettleMs', 'maxErrorPx', 'minValidRatio', 'minValidationSamplesPerPoint']);
   result.tasks = input.tasks.map(t => project(t, ['attempt_id', 'task_id', 'target_aoi', 'order', 'answer', 'viewport', 'dpr', 'started_at_ms', 'ended_at_ms', 'paused_ms', 'completion_time_ms', 'completed', 'correct', 'end_reason']));
-  result.samples = input.samples.map(s => project(s, ['phase', 'task_id', 'attempt_id', 't_ms', 'engine_elapsed_ms', 'x', 'y', 'scroll_x', 'scroll_y', 'valid', 'invalid_reason', 'validation_point']));
+  result.samples = input.samples.map(s => project(s, ['phase', 'task_id', 'attempt_id', 't_ms', 'engine_elapsed_ms', 'x', 'y', 'scroll_x', 'scroll_y', 'valid', 'invalid_reason', 'validation_point', ...['model_x', 'model_y', 'captured_at_ms'].filter(key => key in s)]));
   result.events = input.events.map(e => project(e, ['type', 'task_id', 'attempt_id', 't_ms', 'detail']));
   result.aoi_snapshots = input.aoi_snapshots.map(s => ({ ...project(s, ['task_id', 'attempt_id', 't_ms', 'scroll_x', 'scroll_y', 'viewport']), elements: (s.elements as Obj[]).map(e => project(e, ['id', 'x', 'y', 'width', 'height'])) }));
   result.validations = input.validations.map(v => ({ ...project(v, ['started_at_ms', 'ended_at_ms', 'error_px', 'valid_ratio', 'passed']), points: (v.points as Obj[]).map(p => project(p, ['x', 'y', 'sample_count', 'valid_count', 'error_px'])) }));

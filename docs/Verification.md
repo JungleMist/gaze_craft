@@ -79,3 +79,16 @@
 
 
 rebase 后复测时，另一个正在开发的工作区占用了默认 5173 端口，故使用未提交的临时 Playwright 配置在 5183 启动本次代码，未停止或复用其服务。由此发现既有官方引擎测试将同源 origin 硬编码为 5173；已改为读取 Playwright baseURL 并精确比较 URL.origin，保留同源模型资源断言，同时允许隔离端口回归。临时配置不入库。
+
+## WebEyeTrack 接入验证（2026-10-28）
+
+- 默认引擎为 WebEyeTrack / BlazeGaze；保留 WebGazer 3.5.3 对照。固定上游 commit、依赖、模型与哈希，资源同源部署；实现和差异见 [WebEyeTrack.md](WebEyeTrack.md)。
+- `npm ci --cache /private/tmp/gaze-craft-npm-cache`：通过；postinstall 校验缓存模型并同步 WASM、ESM 兼容包装和许可证。
+- `npm test`：9 个测试文件、55 项测试通过。覆盖异步校准门禁、500ms 目标稳定期、独立帧、缺脸/闭眼、过期预测、取消、Worker 错误/超时、延迟返回的相机流、元信息和原始坐标导入导出。
+- 真实预训练权重测试：检测与预处理为明确测试替身，CNN、MLP、个人头适配和重置使用真实 TensorFlow.js 与固定模型文件；停止后张量计数回到测试前值。此结果不代表真人精度。
+- `npm run typecheck`、`npm run lint`、`npm run build`：通过。Worker 独立打包，模型和运行时进入 `dist/vendor/`。
+- `NO_PROXY=localhost,127.0.0.1,::1 npm run test:e2e`：20 项通过，包括真实引擎＋Chrome 合成摄像头、两种引擎对照、完整实验/导出流程、异步适配取消、键盘交互、390/768/1366px 布局。
+- 生产构建预览额外在 localhost:5174 验证真实 WebEyeTrack：合成摄像头运行、无效画面标记、0 外部请求、0 页面错误；停止后 1 条媒体轨道均 ended，video DOM 移除。没有使用真实摄像头。
+- 已查看三种宽度布局及个人模型适配状态截图。报告、截图和生成模型资源仍处于忽略目录，不作为参与者数据或精度证据。
+
+定位准确率、真实人脸预处理鲁棒性、长期漂移、实际 AOI 可分辨性和设备性能仍需经同意的真人独立试采集。任务与验证阶段不会学习点击，也不通过裁剪或平滑隐藏越界与抖动。

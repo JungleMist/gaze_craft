@@ -12,11 +12,14 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "postinstall": "node scripts/sync-webgazer.mjs",
-    "predev": "node scripts/sync-webgazer.mjs",
-    "prebuild": "node scripts/sync-webgazer.mjs"
+    "postinstall": "node scripts/sync-vendor.mjs",
+    "predev": "node scripts/sync-vendor.mjs",
+    "prebuild": "node scripts/sync-vendor.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.18",
+    "@tensorflow/tfjs": "4.22.0",
+    "ml-matrix": "6.12.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.9.4",
@@ -26,8 +29,8 @@
     "@eslint/js": "^9.39.0",
     "@playwright/test": "^1.56.0",
     "@tailwindcss/vite": "^4.1.16",
-    "@testing-library/react": "^16.3.0",
     "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.0",
     "@types/node": "^24.10.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

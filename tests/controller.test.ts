@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { validationPositions } from '../configs/capture';
 import type { GazeListener } from '../frontend/gaze/adapter';
-const fake = vi.hoisted(() => ({ source: 'test-double', start: vi.fn(), stop: vi.fn(), pause: vi.fn(), resume: vi.fn(), reset: vi.fn(), calibrate: vi.fn(), preview: vi.fn() }));
+const fake = vi.hoisted(() => ({ source: 'test-double', start: vi.fn(), stop: vi.fn(), pause: vi.fn(), resume: vi.fn(), reset: vi.fn(), calibrate: vi.fn(), finishCalibration: vi.fn(), preview: vi.fn() }));
 vi.mock('../frontend/gaze/adapter', () => ({ getGazeAdapter: () => fake, cameraError: () => '摄像头权限被拒绝' }));
 import { StudyController } from '../frontend/study/controller';
 let controller: StudyController;
 let receive: GazeListener;
 beforeEach(() => {
   vi.useFakeTimers(); vi.clearAllMocks(); fake.resume.mockReset();
+  fake.calibrate.mockReset(); fake.finishCalibration.mockReset().mockResolvedValue(undefined);
   Object.defineProperty(window, 'innerWidth', { value: 1366, writable: true });
   Object.defineProperty(window, 'innerHeight', { value: 768, writable: true });
   fake.start.mockImplementation(async (listener: GazeListener) => { receive = listener; });
@@ -16,7 +17,7 @@ beforeEach(() => {
 });
 afterEach(() => { controller.exit(); vi.useRealTimers(); });
 async function calibrateAndValidate(good = true) {
-  for (let i = 0; i < 45; i++) controller.calibrationClick();
+  for (let i = 0; i < 45; i++) await controller.calibrationClick();
   expect(controller.getSnapshot().stage).toBe('validation-ready');
   controller.startValidation();
   for (const [x, y] of validationPositions) {
@@ -27,6 +28,31 @@ async function calibrateAndValidate(good = true) {
 }
 async function readyTask() { await controller.consent(); await calibrateAndValidate(); controller.proceed(); controller.startTask(); }
 describe('study lifecycle', () => {
+  it('waits for accepted calibration samples and fitting, without training independent validation', async () => {
+    await controller.consent();
+    fake.calibrate.mockRejectedValueOnce(new Error('等待新的有效画面'));
+    await controller.calibrationClick();
+    expect(controller.getSnapshot()).toMatchObject({ stage: 'calibration', calibrationClicks: 0, error: '等待新的有效画面' });
+    for (let i = 0; i < 44; ++i) await controller.calibrationClick();
+    let completeFit: () => void = () => {};
+    fake.finishCalibration.mockImplementation(() => new Promise<void>(resolve => { completeFit = resolve; }));
+    const pending = controller.calibrationClick(); await Promise.resolve();
+    expect(controller.getSnapshot()).toMatchObject({ stage: 'calibration', calibrationBusy: true, calibrationFitting: true });
+    controller.startValidation(); expect(controller.getSnapshot().stage).toBe('calibration');
+    completeFit(); await pending; expect(controller.getSnapshot().stage).toBe('validation-ready');
+    controller.startValidation(); await vi.advanceTimersByTimeAsync(10000);
+    expect(fake.calibrate).toHaveBeenCalledTimes(46); expect(fake.finishCalibration).toHaveBeenCalledTimes(1);
+  });
+  it('does not advance late calibration completions after hiding or exiting', async () => {
+    await controller.consent();
+    let accept: () => void = () => {};
+    fake.calibrate.mockImplementation(() => new Promise<void>(resolve => { accept = resolve; }));
+    const pending = controller.calibrationClick(); await controller.calibrationClick();
+    expect(fake.calibrate).toHaveBeenCalledTimes(1);
+    controller.hidden(); accept(); await pending;
+    expect(controller.getSnapshot()).toMatchObject({ stage: 'paused', calibrationClicks: 0 });
+    controller.exit(); expect(controller.getSnapshot().stage).toBe('consent');
+  });
   it('does not initialize without consent, validates without adding training clicks, gates failed quality', async () => {
     expect(fake.start).not.toHaveBeenCalled();
     await controller.consent(); await calibrateAndValidate(false);
@@ -71,6 +97,16 @@ describe('study lifecycle', () => {
     expect(controller.getSnapshot().stage).toBe('error');
     expect(controller.session?.tasks[0].end_reason).toBe('exited');
     expect(controller.session?.status).toBe('exited');
+  });
+  it('requires the consent replacement step before retrying after a runtime failure', async () => {
+    let onError: (error: unknown) => void = () => {};
+    fake.start.mockImplementation(async (listener: GazeListener, error: (error: unknown) => void) => { receive = listener; onError = error; });
+    await readyTask(); const session = controller.session;
+    onError(new Error('worker crashed'));
+    expect(controller.getSnapshot().stage).toBe('error'); expect(session?.status).toBe('exited');
+    await controller.consent();
+    expect(controller.getSnapshot().stage).toBe('consent'); expect(controller.session).toBe(session);
+    expect(fake.start).toHaveBeenCalledTimes(1);
   });
   it('releases resources on permission failure, navigation and clear', async () => {
     fake.start.mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'));
