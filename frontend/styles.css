@@ -73,7 +73,7 @@ body:has(.gaze-debug-page:not(.calibrating)) #webgazerVideoContainer { left:24px
   .debug-scene-label { flex-wrap:wrap; }
 }
 .hero-art-scaled .poster-art { transform:scale(var(--hero-art-scale)); transform-origin:100% 100%; } .hero-art-scaled .course-monogram { font-size:calc(.8rem * var(--hero-art-scale)); }
-.page-hero .facts { position:relative; z-index:1; padding:0; margin:28px 0 0; max-width:72%; border-bottom:0; } .page-aside .facts:first-child { margin-top:0; }
+.page-hero .facts { position:relative; z-index:1; padding:0; margin:28px 0 0; max-width:72%; border-bottom:0; } .page-hero .facts dt { color:var(--text); } .page-aside .facts:first-child { margin-top:0; }
 .facts-emphasis-1 dd { font-size:1rem; font-weight:750; } .facts-emphasis-2 dd { font-size:1.1rem; font-weight:750; } .facts-emphasis-2>div { background:var(--surface); border:2px solid var(--action); border-radius:8px; padding:10px 12px; }
 @media(max-width:1000px) { .page-hero .facts { max-width:100%; } }
 .render-frame .task-bar input, .render-frame .task-bar .button { pointer-events:none; }

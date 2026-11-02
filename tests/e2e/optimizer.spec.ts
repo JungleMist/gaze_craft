@@ -17,6 +17,17 @@ test('render route keeps version A geometry and has no fixed elements', async ({
   }
 });
 
+test('raised facts keep AA label contrast on the lime event hero', async ({ page }) => {
+  await page.goto(renderPath('event', { ...baseLayout('event'), factsPlacement: 'raised' }));
+  const ratio = await page.locator('.page-hero .facts dt').first().evaluate(dt => {
+    const rgb = (color: string) => color.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number);
+    const lum = (c: number[]) => c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const [a, b] = [lum(rgb(getComputedStyle(dt).color)), lum(rgb(getComputedStyle(dt.closest('.page-hero')!).backgroundColor))].sort((x, y) => y - x);
+    return (a + 0.05) / (b + 0.05);
+  });
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+});
+
 for (const width of [390, 768, 1366]) {
   test(`extreme candidate tokens reflow without overflow at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
