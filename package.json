@@ -15,7 +15,8 @@
     "postinstall": "node scripts/sync-vendor.mjs",
     "predev": "node scripts/sync-vendor.mjs",
     "prebuild": "node scripts/sync-vendor.mjs",
-    "optimize": "node scripts/optimize.mjs"
+    "optimize": "node scripts/optimize.mjs",
+    "optimize:fixtures": "node scripts/optimizer-fixtures.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.18",

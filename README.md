@@ -157,6 +157,13 @@ npm run optimize -- --page event --sessions <开发会话>.json ... --out <输�
 # 仅软件检查：--allow-test-only（接受测试替身，所有输出带 TEST_ONLY_ 前缀）
 ```
 
+无真人数据时，可先生成合成测试会话检查流程（写入被忽略的 `optimizer-runs/input/`；不要放在 `test-results/`，Playwright 每次运行会清空它）：
+
+```bash
+npm run optimize:fixtures
+npm run optimize -- --page event --sessions optimizer-runs/input/TEST_ONLY_event_*.json --out optimizer-runs/out --allow-test-only
+```
+
 命令会自行启动 Vite（默认 5174 起的空闲端口）并使用已安装的 Google Chrome。未传 `--model` 时使用启发式基线（对比度 + 中心偏置），结果标为 `baseline`，只能检查流程。使用 Foveacast 模型需自行 `npm i -D onnxruntime-node`，并从 [foveacast-training](https://github.com/khawkins98/foveacast-training) 获取 ONNX 文件；仓库不包含权重，CLI 会记录模型 SHA-256。输出候选 JSON 与基线/Top-3 整页截图，在 `/optimizer` 载入审核；冻结时下载 `<page>_B_tokens.json`，含采纳候选、全部决定日志和候选文件 SHA-256。
 
 模型预测与真实眼动始终分开标注；正式 evaluation 数据不得作为输入。诊断阈值、权重、分块重叠和纵深先验 τ 为开发初值，须在 pilot 后冻结。契约见 [数据说明](experiments/README.md)，设计与实施差异见 [设计文档](docs/Heatmap_to_CSS_Design.md)。
