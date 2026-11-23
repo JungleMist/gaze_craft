@@ -1,6 +1,16 @@
 # GazeCraft · 视觉注意力实验室
 
-依据 [项目提案](docs/Attention_Aware_UI_Optimization_Proposal.md) 实现的前端开发原型：两个可控校园网页、WebEyeTrack 摄像头采集（保留 WebGazer 对照）、gaze 清洗、时间加权热图与 AOI 指标。只有 A 版；没有显著性预测评分或优化结果。
+三个内部案例分别研究展览购票、社区诊所导览和快递自提。主持人用开发反馈生成候选、审核冻结 B 和 C，再让三名成员在同一设备上复测。校园活动和课程信息页仍可用于原有试采集。
+
+**[中文实验操作手册](docs/Internal_ABC_Experiment.md)** 包含成员排程、两轮优化命令、文件命名、恢复和报告阅读方法。
+
+```sh
+npm ci
+npm run model:setup
+npm run dev
+```
+
+打开 [实验主持台](http://localhost:5173/experiment)。软件验收运行 `npm run experiment:rehearse`；真人实验结束后运行 `npm run experiment:report -- optimizer-runs/internal/manifest.json`。
 
 ## 多人协作与 Git 工作流
 
@@ -65,7 +75,7 @@ Impact / limitations:
 | UI | React 19、TypeScript 5、Vite 7、React Router 7 |
 | 样式 | Tailwind CSS 4（Vite 插件）+ CSS Variables |
 | 眼动 | 默认 WebEyeTrack / BlazeGaze，保留官方 WebGazer.js **3.5.3** 对照；同意后加载 |
-| 模型 | 固定版本的 BlazeGaze、MediaPipe / WASM，同源静态资源；优化器可选 Foveacast MSI-Net ONNX（用户自备，不入库），默认启发式基线 |
+| 模型 | 固定版本的 BlazeGaze、MediaPipe / WASM，同源静态资源；优化器默认 Foveacast MSI-Net 3s FP16，运行 model:setup 下载并校验 |
 | 数据 | 浏览器内存、JSON / JSONL / CSV Blob 下载 |
 | 优化器 | 离线 CLI（Vite 模块加载 + Playwright 渲染测量），4:3 分块显著性预测，`/optimizer` 人工审核 |
 | 测试 | Vitest、Testing Library、Playwright（桌面 Chrome） |
@@ -97,7 +107,7 @@ Vite 服务要支持 SPA history fallback（/study/event 等路由回退 index.h
 - `/pages/course`：课程说明、学习路径、上课时间和地点，无摄像头预览。
 - `/study/event`、`/study/course`：明确同意 → 初始化摄像头 → 九点校准（每点五次点击）→ 五点独立验证 → 随机顺序的两项任务 → 四道量表和开放反馈 → 结果。
 - `/results`：当前会话或历史完整 JSON 的本地分析、时间加权热图、AOI 指标、原始数据及分析下载、清空当前会话。
-- `/optimizer`：载入优化器候选文件，查看诊断证据、Top-3、约束、模型预测叠加，采纳/拒绝/撤销并冻结为 B。
+- `/optimizer`：载入优化器候选文件，查看诊断证据、Top-3、约束、模型预测叠加，采纳、拒绝、撤销、维持原版并冻结为 B 或 C。
 - `/render/:pageId?tokens=…`：无摄像头的任务画面复刻，仅供优化器测量与预览，不写入任何会话。
 - `/debug/webeyetrack`：默认引擎的独立实时调试、九点个人校准；不写入实验会话。`/debug/webgazer` 保留对照。
 
@@ -133,7 +143,7 @@ tests/         # 数值/流程/界面与真实浏览器检查
 
 所有当前会话为 development，未实现正式实验随机分组。普通摄像头结果仅适合较大 AOI 的探索分析，不用于微型 saccade 或精细 fixation 的可信结论。有效回调比例不衡量完全无回调的时段；跟踪连续 2 秒无有效预测时会提示，原样保留失效标记。任务结果保留错误、主动放弃及中止记录。
 
-尚未实现：fixation 检测及 fixation TTFF、A→B→C 真实反馈迭代（采集端仍只支持版本 A）、后端服务与正式统计。候选优化器已实现，但尚无真人开发数据输入，也未内置显著性模型权重。下载后的 JSONL 每行是任务尝试，不能将多条任务当成独立参与者。
+眼动指标采用有效凝视区间的首次 AOI 命中。三成员内部复测统计以成员为单位，演练导出带 TEST_ONLY 标记。
 
 ## Gaze 本地分析
 
@@ -164,7 +174,7 @@ npm run optimize:fixtures
 npm run optimize -- --page event --sessions optimizer-runs/input/TEST_ONLY_event_*.json --out optimizer-runs/out --allow-test-only
 ```
 
-命令会自行启动 Vite（默认 5174 起的空闲端口）并使用已安装的 Google Chrome。未传 `--model` 时使用启发式基线（对比度 + 中心偏置），结果标为 `baseline`，只能检查流程。使用 Foveacast 模型需自行 `npm i -D onnxruntime-node`，并从 [foveacast-training](https://github.com/khawkins98/foveacast-training) 获取 ONNX 文件；仓库不包含权重，CLI 会记录模型 SHA-256。输出候选 JSON 与基线/Top-3 整页截图，在 `/optimizer` 载入审核；冻结时下载 `<page>_B_tokens.json`，含采纳候选、全部决定日志和候选文件 SHA-256。
+命令自行启动 Vite 并使用已安装的 Chrome。默认加载校验后的 Foveacast 3s 模型；使用 `--heuristic` 可显式选择基线。输出候选 JSON 和截图，在 `/optimizer` 审核。第二轮用 `--parent` 指定已冻结 B，输入对应 B0 会话。模型及输入契约见[实验手册](docs/Internal_ABC_Experiment.md)。
 
 模型预测与真实眼动始终分开标注；正式 evaluation 数据不得作为输入。诊断阈值、权重、分块重叠和纵深先验 τ 为开发初值，须在 pilot 后冻结。契约见 [数据说明](experiments/README.md)，设计与实施差异见 [设计文档](docs/Heatmap_to_CSS_Design.md)。
 

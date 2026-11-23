@@ -28,5 +28,164 @@ export const pages: Record<PageId, PageDefinition> = {
     ],
     tokens: { titleSize: 48, gap: 24, heroHeight: 280, informationLayout: 'stack' },
   },
+  exhibition: {
+    id: 'exhibition',
+    name: '展览购票',
+    eyebrow: 'SPECTRUM / PRINT EXHIBITION',
+    title: '印色之间',
+    description: '版画与套色作品展，周末延长开放。参观前可在票务栏核对入场时段与票价。',
+    facts: [
+      {
+        id: 'last_entry',
+        label: '周末最晚入场',
+        value: '18:30'
+      },
+      {
+        id: 'student_fare',
+        label: '学生票',
+        value: '28 元'
+      },
+      {
+        id: 'service_info',
+        label: '展厅',
+        value: '东馆二层'
+      }
+    ],
+    tasks: [
+      {
+        id: 'find_last_entry',
+        prompt: '周末最晚几点可以入场？',
+        targetAoi: 'last_entry',
+        acceptedAnswers: [
+          '18:30',
+          '18点30分',
+          '下午6点半'
+        ]
+      },
+      {
+        id: 'find_student_fare',
+        prompt: '学生票的价格是多少元？',
+        targetAoi: 'student_fare',
+        acceptedAnswers: [
+          '28',
+          '28元',
+          '人民币28元'
+        ]
+      }
+    ],
+    tokens: {
+      titleSize: 56,
+      gap: 24,
+      heroHeight: 320,
+      informationLayout: 'columns'
+    }
+  },
+  clinic: {
+    id: 'clinic',
+    name: '社区诊所导览',
+    eyebrow: 'RIVERSIDE / VISITOR DIRECTORY',
+    title: '河岸社区诊所',
+    description: '访客请先完成登记，再按楼层指引前往服务窗口。各窗口依当日开放时间办理。',
+    facts: [
+      {
+        id: 'registration_floor',
+        label: '登记服务台楼层',
+        value: '二楼'
+      },
+      {
+        id: 'sat_close',
+        label: '周六登记截止',
+        value: '11:45'
+      },
+      {
+        id: 'service_info',
+        label: '入口',
+        value: '南门'
+      }
+    ],
+    tasks: [
+      {
+        id: 'find_registration_floor',
+        prompt: '登记服务台位于几楼？',
+        targetAoi: 'registration_floor',
+        acceptedAnswers: [
+          '二楼',
+          '二层',
+          '2楼',
+          '2层',
+          '2F'
+        ]
+      },
+      {
+        id: 'find_sat_close',
+        prompt: '周六几点截止登记？',
+        targetAoi: 'sat_close',
+        acceptedAnswers: [
+          '11:45',
+          '11点45分',
+          '上午11:45'
+        ]
+      }
+    ],
+    tokens: {
+      titleSize: 48,
+      gap: 24,
+      heroHeight: 240,
+      informationLayout: 'stack'
+    }
+  },
+  pickup: {
+    id: 'pickup',
+    name: '快递自提',
+    eyebrow: 'PARCEL DEPOT / COLLECTION',
+    title: '北站自提点',
+    description: '凭取件通知到站，确认柜区后领取包裹。不同尺寸的包裹分区存放。',
+    facts: [
+      {
+        id: 'bulky_zone',
+        label: '大件取件柜区',
+        value: 'D 区'
+      },
+      {
+        id: 'storage',
+        label: '免费保管时长',
+        value: '48 小时'
+      },
+      {
+        id: 'service_info',
+        label: '服务时间',
+        value: '每日 08:00 至 20:00'
+      }
+    ],
+    tasks: [
+      {
+        id: 'find_bulky_zone',
+        prompt: '大件包裹在哪个柜区领取？',
+        targetAoi: 'bulky_zone',
+        acceptedAnswers: [
+          'D区',
+          'D',
+          'D柜区'
+        ]
+      },
+      {
+        id: 'find_storage',
+        prompt: '包裹可免费保管多长时间？',
+        targetAoi: 'storage',
+        acceptedAnswers: [
+          '48小时',
+          '48h',
+          '两天',
+          '2天'
+        ]
+      }
+    ],
+    tokens: {
+      titleSize: 48,
+      gap: 24,
+      heroHeight: 280,
+      informationLayout: 'columns'
+    }
+  },
 };
-export function isPageId(value: string | undefined): value is PageId { return value === 'event' || value === 'course'; }
+export function isPageId(value: unknown): value is PageId { return typeof value === 'string' && Object.hasOwn(pages, value); }

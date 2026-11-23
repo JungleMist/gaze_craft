@@ -1,4 +1,4 @@
-import type { AoiSnapshot, DataSource, DesignTokens, PageId, TaskRecord, ValidationResult } from './types';
+import type { AoiSnapshot, DataSource, DesignTokens, PageId, TaskRecord, SessionRecord, ValidationResult } from './types';
 
 export interface AnalysisConfig {
   method_version: 'gaze-time-v1';
@@ -73,13 +73,13 @@ export interface AttemptAnalysis {
 }
 export interface SessionAnalysis {
   analysis_schema_version: '1.0';
-  input_schema_version: '1.0';
+  input_schema_version: SessionRecord['schema_version'];
   source: DataSource;
   session_id: string;
   participant_id: string;
-  cohort: 'development';
+  cohort: SessionRecord['cohort'];
   page_id: PageId;
-  version: 'A';
+  version: SessionRecord['version'];
   design_tokens: DesignTokens;
   config: AnalysisConfig;
   attempts: AttemptAnalysis[];

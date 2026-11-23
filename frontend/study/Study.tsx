@@ -4,19 +4,22 @@ import { calibrationPositions, validationPositions, captureConfig } from '../../
 import type { GazeEngineId } from '../../configs/gaze';
 import { isPageId, pages } from '../../configs/pages';
 import { captureAois } from '../data/aoi';
-import type { FeedbackRecord } from '../data/types';
+import { selectedAssignment } from '../experiment/Host';
+import { isCase } from '../experiment/protocol';
+import type { PageId, FeedbackRecord } from '../data/types';
 import { Brand } from '../components/Brand';
 import { StimulusPage } from '../pages/StimulusPage';
 import { study } from './controller';
 export function StudyRoute() {
   const { pageId } = useParams();
+  if (isCase(pageId) && selectedAssignment()?.page_id !== pageId) return <main className="shell empty-state"><h1>请先选择实验轮次</h1><Link to="/experiment">打开实验主持台</Link></main>;
   return isPageId(pageId) ? <Study key={pageId} pageId={pageId}/> : <main className="shell empty-state"><h1>未找到研究页面</h1><Link to="/">返回首页</Link></main>;
 }
-function Study({ pageId }: { pageId: 'event' | 'course' }) {
+function Study({ pageId }: { pageId: PageId }) {
   const state = useSyncExternalStore(study.subscribe, study.getSnapshot);
   const navigate = useNavigate();
   const stageRoot = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => { study.configure(pageId); return () => study.exit('navigation'); }, [pageId]);
+  useLayoutEffect(() => { study.configure(pageId, isCase(pageId) ? selectedAssignment() : null); return () => study.exit('navigation'); }, [pageId]);
   useEffect(() => {
     if (state.stage === 'finished') navigate('/results');
     if (!['calibration', 'validation', 'task'].includes(state.stage)) stageRoot.current?.querySelector<HTMLElement>('h1')?.focus();
@@ -30,7 +33,7 @@ function Study({ pageId }: { pageId: 'event' | 'course' }) {
   const exit = () => { if (window.confirm('退出后停止摄像头。已采集记录可在结果页下载，是否退出？')) { study.exit(); navigate('/results'); } };
   const liveTask = state.stage === 'task' || (state.stage === 'paused' && !!study.currentAttemptId);
   return <div className="study-shell" id="main-content" tabIndex={-1} ref={stageRoot}>
-    {!['calibration', 'validation'].includes(state.stage) && <header className="study-header"><Brand/><span>{pages[pageId].name} / A 版</span><button className="button secondary compact" onClick={exit}>退出采集</button></header>}
+    {!['calibration', 'validation'].includes(state.stage) && <header className="study-header"><Brand/><span>{pages[pageId].name}</span><button className="button secondary compact" onClick={exit}>退出采集</button></header>}
     {study.session?.source === 'test-double' && <div className="test-banner">TEST ONLY · 测试替身 · 非真实眼动数据</div>}
     {state.stage === 'consent' && <Consent pageId={pageId}/>}
     {state.stage === 'loading' && <main className="study-card"><div className="eyebrow">CAMERA / INITIALIZING</div><h1 tabIndex={-1}>正在初始化摄像头</h1><p role="status">请在浏览器提示中允许摄像头访问。首次加载眼动模型可能需要一些时间。</p><p className="muted">如长时间没有响应，可退出后检查网络和网站权限，再重新开始。</p><button className="button secondary" onClick={exit}>取消并退出</button></main>}
@@ -45,12 +48,12 @@ function Study({ pageId }: { pageId: 'event' | 'course' }) {
     {state.stage === 'feedback' && <Feedback/>}
   </div>;
 }
-function Consent({ pageId }: { pageId: 'event' | 'course' }) {
+function Consent({ pageId }: { pageId: PageId }) {
   const state = useSyncExternalStore(study.subscribe, study.getSnapshot);
   const [agreed, setAgreed] = useState(false);
   const [replace, setReplace] = useState(false);
   const previous = !!study.session;
-  return <main className="study-card"><div className="eyebrow">BEFORE WE BEGIN / DEVELOPMENT PILOT</div><h1 tabIndex={-1}>让每一次注视，都有知情同意。</h1><p className="lead">你将浏览一个{pages[pageId].name}，完成两项信息查找任务，并回答简短问卷。</p><ul className="consent-list"><li><strong>摄像头仅在本地处理</strong><p>眼动引擎在浏览器推断注视坐标，不录制或上传视频、人脸图片；个人校准特征只在当前会话内存中使用，停止后清除。</p></li><li><strong>只采集必要的匿名数据</strong><p>记录坐标、时间、校准误差、点击与滚动、任务答案和反馈，不收集姓名。</p></li><li><strong>随时可以退出与清空</strong><p>数据仅留在本页内存，退出保留已采集记录供下载；清空或刷新后无法恢复。</p></li><li><strong>这是一项开发试采集</strong><p>普通摄像头有定位误差，结果用于较大区域的探索分析，不代表专业眼动仪精度。眼动模型由本站提供，首次加载需要下载模型资源。</p></li></ul>
+  return <main className="study-card"><div className="eyebrow">BEFORE WE BEGIN / DEVELOPMENT PILOT</div><h1 tabIndex={-1}>让每一次注视，都有知情同意。</h1><p className="lead">你将浏览一个{pages[pageId].name}，完成两项信息查找任务，并回答简短问卷。</p><ul className="consent-list"><li><strong>摄像头仅在本地处理</strong><p>眼动引擎在浏览器推断注视坐标，不录制或上传视频、人脸图片；个人校准特征只在当前会话内存中使用，停止后清除。</p></li><li><strong>只采集必要的匿名数据</strong><p>记录坐标、时间、校准误差、点击与滚动、任务答案和反馈，不收集姓名。</p></li><li><strong>随时可以退出与清空</strong><p>数据仅留在本页内存，退出保留已采集记录供下载；清空或刷新后无法恢复。</p></li><li><strong>本次用于内部界面研究</strong><p>普通摄像头有定位误差，结果用于较大区域的探索分析，不代表专业眼动仪精度。眼动模型由本站提供，首次加载需要下载模型资源。</p></li></ul>
     <label className="field-label">眼动引擎<select aria-label="眼动引擎" value={state.engine} onChange={event => study.selectEngine(event.target.value as GazeEngineId)}><option value="webeyetrack">WebEyeTrack / BlazeGaze</option><option value="webgazer">WebGazer（对照）</option></select></label>
     <p className="notice">桌面 Chrome / Edge · 建议视口 1366 × 768 · 保持照明、座位与窗口尺寸稳定。</p>
     {previous && <label className="check-label"><input type="checkbox" checked={replace} onChange={e => setReplace(e.target.checked)}/>我已导出或不再需要上一会话，允许新采集替换当前内存记录。</label>}
@@ -68,7 +71,7 @@ function Quality() {
   if (!result) return null;
   return <main className="study-card"><div className="eyebrow">VALIDATION / QUALITY CHECK</div><h1 tabIndex={-1}>{result.passed ? '验证通过，可以开始任务' : '定位暂未达到试采集门槛'}</h1><dl className="quality-grid"><div><dt>平均误差</dt><dd>{result.error_px === null ? '无有效样本' : `${result.error_px.toFixed(1)} px`}</dd></div><div><dt>有效回调比例</dt><dd>{(result.valid_ratio * 100).toFixed(1)}%</dd></div></dl><p>当前 pilot 门槛：平均误差 ≤{captureConfig.maxErrorPx} CSS px、有效回调 ≥{captureConfig.minValidRatio * 100}%，且每点至少 {captureConfig.minValidationSamplesPerPoint} 个有效样本。</p><p className="muted">有效比例以预测回调为分母。门槛是可配置的开发初值，仍需以真实设备验证。</p><div className="actions">{result.passed && <button className="button" onClick={() => study.proceed()}>进入任务说明</button>}<button className="button secondary" onClick={() => void study.recalibrate()}>重新校准</button></div></main>;
 }
-function TaskView({ pageId, paused, lost }: { pageId: 'event' | 'course'; paused: boolean; lost: boolean }) {
+function TaskView({ pageId, paused, lost }: { pageId: PageId; paused: boolean; lost: boolean }) {
   const [answer, setAnswer] = useState('');
   const root = useRef<HTMLDivElement>(null);
   const attemptId = study.currentAttemptId;
@@ -88,7 +91,7 @@ function TaskView({ pageId, paused, lost }: { pageId: 'event' | 'course'; paused
     return () => { cancelAnimationFrame(frame); observer.disconnect(); window.removeEventListener('scroll', scroll); element.removeEventListener('click', click); };
   }, [attemptId, paused]);
   return <div className={paused ? 'paused-task' : ''} aria-hidden={paused || undefined} inert={paused}>
-    <main><div className="task-bar"><div><span className="eyebrow">TASK {study.getSnapshot().taskIndex + 1} / 2</span><strong>{study.currentTask.prompt}</strong><span role="status" className={lost ? 'tracking-warning' : 'small muted'}>{lost ? '跟踪暂时丢失，请正对摄像头；无效数据会保留标记。' : '正在采集 · 不限时'}</span></div><form className="answer-form" onSubmit={e => { e.preventDefault(); if (answer.trim()) { study.finishTask(answer); setAnswer(''); } }}><label htmlFor="task-answer">你的答案</label><div className="answer-row"><input id="task-answer" name="answer" required value={answer} onChange={e => setAnswer(e.target.value)} autoComplete="off"/><button className="button" type="submit">提交答案</button></div><button className="text-link small" type="button" onClick={() => { study.finishTask(answer, 'abandoned'); setAnswer(''); }}>放弃这项任务</button></form></div><div className="shell task-stimulus" ref={root}><StimulusPage pageId={pageId} studyMode/></div></main>
+    <main><div className="task-bar"><div><span className="eyebrow">TASK {study.getSnapshot().taskIndex + 1} / 2</span><strong>{study.currentTask.prompt}</strong><span role="status" className={lost ? 'tracking-warning' : 'small muted'}>{lost ? '跟踪暂时丢失，请正对摄像头；无效数据会保留标记。' : '正在采集 · 不限时'}</span></div><form className="answer-form" onSubmit={e => { e.preventDefault(); if (answer.trim()) { study.finishTask(answer); setAnswer(''); } }}><label htmlFor="task-answer">你的答案</label><div className="answer-row"><input id="task-answer" name="answer" required value={answer} onChange={e => setAnswer(e.target.value)} autoComplete="off"/><button className="button" type="submit">提交答案</button></div><button className="text-link small" type="button" onClick={() => { study.finishTask(answer, 'abandoned'); setAnswer(''); }}>放弃这项任务</button></form></div><div className="shell task-stimulus" ref={root}><StimulusPage pageId={pageId} studyMode tokens={study.assignment?.tokens} versionLabel={study.session?.version}/></div></main>
   </div>;
 }
 const feedbackQuestions = [['ease', '信息是否容易找到？', '非常难', '非常容易'], ['clarity', '界面是否清晰？', '非常混乱', '非常清晰'], ['distraction', '视觉干扰程度如何？', '没有干扰', '干扰很强'], ['satisfaction', '整体满意度如何？', '非常不满意', '非常满意']] as const;

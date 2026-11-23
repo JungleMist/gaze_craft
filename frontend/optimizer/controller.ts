@@ -1,3 +1,4 @@
+import { baselineId } from '../experiment/protocol';
 import { sha256 } from './bundle';
 import type { CandidateBundle, Decision, FrozenVersion } from './types';
 
@@ -53,7 +54,10 @@ export class ReviewController {
     this.update({ decisions, ...replay(decisions), frozen: null });
   }
   accept(id: string, reason: string) {
-    const candidate = this.state.bundle?.candidates.find(c => c.id === id);
+    const bundle = this.state.bundle;
+    const candidate = id === 'base' ? bundle?.base : bundle?.candidates.find(c => c.id === id);
+    if (bundle?.ready_to_freeze === false) throw new Error('请补齐三名成员的两项任务记录');
+    if (id === 'base' && !(bundle?.ready_to_freeze ?? bundle?.inputs.used.length)) throw new Error('请先补充开发反馈');
     if (!candidate) throw new Error('候选不存在');
     if (!candidate.feasible) throw new Error('未通过硬约束的候选不能采纳');
     if (!reason.trim()) throw new Error('请填写采纳理由');
@@ -74,10 +78,16 @@ export class ReviewController {
   async freeze(): Promise<FrozenVersion> {
     const { bundle, accepted, decisions, bundleText } = this.state;
     if (!bundle || !accepted) throw new Error('请先采纳一个候选');
-    const candidate = bundle.candidates.find(c => c.id === accepted)!;
+    const candidate = accepted === 'base' ? bundle.base : bundle.candidates.find(c => c.id === accepted)!;
     const frozen: FrozenVersion = { frozen_schema_version: '1.0', test_only: bundle.test_only, page_id: bundle.page_id, version: bundle.base_version === 'A' ? 'B' : 'C',
       derived_from: bundle.base_version, tokens: { ...candidate.tokens }, candidate_id: candidate.id, bundle_sha256: await sha256(bundleText), decisions: structuredClone(decisions), frozen_at: this.clock().toISOString() };
-    if (this.state.bundle !== bundle) throw new Error('候选文件已更换，冻结已取消');
+    frozen.parent_sha256 = bundle.parent_sha256 ?? await baselineId(bundle.page_id);
+    frozen.session_ids = [...bundle.inputs.session_ids];
+    if (bundle.inputs.session_hashes) frozen.session_hashes = { ...bundle.inputs.session_hashes };
+    frozen.findings = structuredClone(bundle.findings);
+    frozen.prediction = { model: bundle.saliency, parent: bundle.base.score, selected: candidate.score };
+    frozen.version_sha256 = await sha256(JSON.stringify(frozen));
+    if (this.state.bundle !== bundle || this.state.decisions !== decisions) throw new Error('候选文件已更换，冻结已取消');
     this.update({ frozen });
     return frozen;
   }

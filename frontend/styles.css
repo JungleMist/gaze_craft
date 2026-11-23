@@ -91,3 +91,8 @@ body:has(.gaze-debug-page:not(.calibrating)) #webgazerVideoContainer { left:24px
 .prediction-label { display:inline-block; background:#fde9ee; color:#7b1f39; border:1px solid #c33761; border-radius:4px; padding:2px 8px; font-size:.75rem; font-weight:700; }
 @media(max-width:1000px) { .optimizer-grid { grid-template-columns:1fr; } }
 @media(max-width:760px) { .candidate-cards { grid-template-columns:1fr; } }
+.app-header nav { flex-wrap:wrap; }
+@media(max-width:1000px) {
+  .app-header { flex-wrap:wrap; padding-block:16px; gap:12px; }
+  .app-header nav { gap:6px 18px; }
+}

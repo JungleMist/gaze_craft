@@ -1,3 +1,9 @@
+## 内部 A/B/C 数据契约
+
+内部主持台使用会话 1.1。新增 round（A0、B0、retest）、version_sha256、完整布局 token 与 task_order。复测 cohort 为 internal-retest。M1–M3 是跨轮固定匿名代号。清单记录会话文件名、SHA-256、状态和冻结证据；原始 JSON 与清单一同保存。冻结后的复测输入会被优化器拒绝。TEST ONLY 单独建清单。源码版本和排程见[中文实验手册](../docs/Internal_ABC_Experiment.md)。
+
+下文的 1.0 字段与 A 版例子描述历史开发数据。两轮搜索分别以 A 和冻结 B 为基线；每轮按成员和任务选取最早可用的眼动尝试，任务正确率另按最早提交或放弃计算。模型默认加载已校验的 Foveacast 3s；显式 --heuristic 使用基线。
+
 # 实验数据接口
 
 当前所有会话标记为 `cohort=development`，布局 `version=A`。没有正式分组、B/C 版或研究效果数据。

@@ -2,7 +2,7 @@ import { captureConfig, calibrationPositions, validationPositions } from '../../
 import { defaultGazeEngine, type GazeEngineId } from '../../configs/gaze';
 import { pages } from '../../configs/pages';
 import { activeDuration, classifyGaze, evaluateValidation, isCorrect, validationPoint } from '../data/metrics';
-import type { BehaviorEvent, FeedbackRecord, PageId, SessionRecord, TaskRecord, ValidationPoint } from '../data/types';
+import type { Assignment, BehaviorEvent, FeedbackRecord, PageId, SessionRecord, TaskRecord, ValidationPoint } from '../data/types';
 import { cameraError, getGazeAdapter, type GazeAdapter, type GazeData } from '../gaze/adapter';
 export type Stage = 'consent' | 'loading' | 'calibration' | 'validation-ready' | 'validation' | 'quality' | 'intro' | 'task' | 'paused' | 'feedback' | 'finished' | 'error';
 export interface StudyState { stage: Stage; pageId: PageId; engine: GazeEngineId; calibrationBusy: boolean; calibrationFitting: boolean; calibrationPoint: number; calibrationClicks: number; validationIndex: number; taskIndex: number; error: string; trackingLost: boolean; }
@@ -33,7 +33,8 @@ export class StudyController {
   get currentTask() { return pages[this.state.pageId].tasks[this.taskOrder[this.state.taskIndex]]; }
   get currentAttemptId() { return this.attemptId; }
   selectEngine(engine: GazeEngineId) { if (['consent', 'error'].includes(this.state.stage)) this.update({ engine }); }
-  configure(pageId: PageId) { if (this.state.pageId === pageId && this.state.stage !== 'finished') return; this.exit('navigation'); this.update({ stage: 'consent', pageId, taskIndex: 0, error: '' }); }
+  assignment: Assignment | null = null;
+  configure(pageId: PageId, assignment: Assignment | null = null) { const same = this.assignment === assignment; this.assignment = assignment; if (same && this.state.pageId === pageId && this.state.stage !== 'finished') return; this.exit('navigation'); this.update({ stage: 'consent', pageId, taskIndex: 0, error: '' }); }
   async consent() {
     if (!['consent', 'error'].includes(this.state.stage)) return;
     // A runtime failure ends the session as 'exited' with collected data; route
@@ -44,10 +45,13 @@ export class StudyController {
     this.adapter = getGazeAdapter(this.state.engine); this.origin = performance.now();
     this.viewport = [window.innerWidth, window.innerHeight];
     this.taskOrder = crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? [1, 0] : [0, 1];
-    this.session = { schema_version: '1.0', session_id: crypto.randomUUID(), participant_id: `anon_${crypto.randomUUID()}`,
-      source: this.adapter.source, cohort: 'development', page_id: this.state.pageId, version: 'A', created_at: new Date().toISOString(),
+    const a = this.assignment;
+    if (a && a.test_only !== (this.adapter.source === 'test-double')) { this.update({ stage: 'error', error: '当前采集引擎与清单的真人 / TEST ONLY 来源不一致' }); return; }
+    this.session = { schema_version: a ? '1.1' : '1.0', session_id: crypto.randomUUID(), participant_id: a?.participant_id ?? `anon_${crypto.randomUUID()}`,
+      source: this.adapter.source, cohort: a?.round === 'retest' ? 'internal-retest' : 'development', page_id: this.state.pageId, version: a?.version ?? 'A', created_at: new Date().toISOString(),
       clock: 'performance.now relative to session start; milliseconds', viewport: [...this.viewport], dpr: window.devicePixelRatio,
-      design_tokens: { ...pages[this.state.pageId].tokens }, capture_config: { ...captureConfig }, consent_at: new Date().toISOString(),
+      ...(a ? { round: a.round, version_sha256: a.version_sha256, task_order: this.taskOrder.map(i => pages[a.page_id].tasks[i].id) } : {}),
+      design_tokens: { ...(a?.tokens ?? pages[this.state.pageId].tokens) }, capture_config: { ...captureConfig }, consent_at: new Date().toISOString(),
       calibration_attempts: 0, validations: [], samples: [], tasks: [], aoi_snapshots: [], events: [], feedback: null, status: 'in-progress',
       ...(this.adapter.metadata ? { gaze_engine: { ...this.adapter.metadata } } : {}) };
     this.update({ stage: 'loading', error: '', taskIndex: 0, trackingLost: false });

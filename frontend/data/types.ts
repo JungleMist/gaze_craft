@@ -1,4 +1,13 @@
-export type PageId = 'event' | 'course';
+export const caseIds = ['exhibition', 'clinic', 'pickup'] as const;
+export type CaseId = typeof caseIds[number];
+export type PageId = 'event' | 'course' | CaseId;
+export type Version = 'A' | 'B' | 'C';
+export type Member = 'M1' | 'M2' | 'M3';
+export type Round = 'A0' | 'B0' | 'retest';
+export interface Assignment {
+  page_id: CaseId; participant_id: Member; round: Round; version: Version;
+  version_sha256: string; tokens: LayoutTokens; test_only: boolean;
+}
 export type DataSource = 'webeyetrack' | 'webgazer' | 'test-double';
 export type Phase = 'calibration' | 'validation' | 'task';
 export interface DesignTokens { titleSize: number; gap: number; heroHeight: number; informationLayout: 'columns' | 'stack'; }
@@ -25,8 +34,9 @@ export interface ValidationPoint { x: number; y: number; sample_count: number; v
 export interface ValidationResult { started_at_ms: number; ended_at_ms: number; error_px: number | null; valid_ratio: number; passed: boolean; points: ValidationPoint[]; }
 export interface FeedbackRecord { ease: number; clarity: number; distraction: number; satisfaction: number; text: string; }
 export interface SessionRecord {
-  schema_version: '1.0'; session_id: string; participant_id: string; source: DataSource;
-  cohort: 'development'; page_id: PageId; version: 'A'; created_at: string;
+  schema_version: '1.0' | '1.1'; session_id: string; participant_id: string; source: DataSource;
+  cohort: 'development' | 'internal-retest'; page_id: PageId; version: Version;
+  round?: Round; version_sha256?: string; task_order?: string[]; created_at: string;
   clock: 'performance.now relative to session start; milliseconds'; viewport: [number, number]; dpr: number;
   design_tokens: DesignTokens; capture_config: CaptureConfig; consent_at: string;
   calibration_attempts: number; validations: ValidationResult[];

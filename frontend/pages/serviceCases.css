@@ -1,0 +1,25 @@
+.service-case { --ink:#142d36; --tint:#e4efed; color:var(--ink); background:white; }
+.service-case.exhibition { --ink:#3e213f; --tint:#f2dcd4; }
+.service-case.pickup { --ink:#263445; --tint:#ffdfa0; }
+.service-mast,.service-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px clamp(16px,4vw,44px); border-bottom:1px solid #bac5c9; }
+.service-hero { min-height:var(--hero-height); padding:clamp(24px,4vw,50px); display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); align-items:center; gap:var(--page-gap); background:var(--tint); }
+.service-hero h1 { font-size:clamp(32px,6vw,var(--page-title)); margin:12px 0; line-height:1.15; color:var(--ink); }
+.service-hero p,.service-guide p { margin:0; color:var(--ink); }
+.service-art { transform:scale(var(--art-scale)); height:140px; position:relative; overflow:hidden; }
+.service-art i { position:absolute; display:block; }
+.exhibition .service-art i { width:50%; height:90%; background:#b04a42; border-radius:50% 0; left:0; }
+.exhibition .service-art i:nth-child(2) { left:25%; top:8%; background:#975d75; }
+.exhibition .service-art i:last-child { left:50%; background:#42334b; }
+.clinic .service-art { background:repeating-linear-gradient(0deg,transparent 0 39px,#487676 40px 42px); border-left:10px solid #487676; }
+.clinic .service-art i { width:40%; height:30px; background:#87b9b3; top:5%; }.clinic .service-art i:nth-child(2){left:40%;top:35%}.clinic .service-art i:last-child{left:15%;top:65%}
+.pickup .service-art { background:repeating-linear-gradient(90deg,#263445 0 4px,transparent 4px 8px,#263445 8px 10px,transparent 10px 21px); height:85px; }
+.service-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:var(--page-gap); padding:clamp(16px,4vw,44px); }
+.service-body.default .service-guide { grid-column:1; grid-row:1; }
+.service-body.default .service-facts { grid-column:2; grid-row:1; }
+.pickup .service-body.default { grid-template-columns:1fr; }.pickup .service-body.default .service-facts { grid-column:1; grid-row:2; }
+.clinic .service-body.default { grid-template-columns:minmax(0,2fr) minmax(0,3fr); }
+.service-case .facts { margin:0; padding:0; }.service-case .facts-columns { grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr)); }
+.service-case .facts dt { color:#405057; }.service-case .facts dd { color:#192935; }
+.service-guide ol { list-style:none; padding:0; margin:0; }.service-guide li { display:flex; gap:16px; border-top:1px solid #bdc8c8; padding:12px 0; }.service-guide li>b{font-family:monospace}
+.service-case h2 { font-size:1.25rem; margin:0 0 16px; }.service-foot { border-top:1px solid #bdc8c8; }.service-foot button { min-height:44px; }
+@media(max-width:700px){.service-case .service-body {display:flex;flex-direction:column}.service-body.default .service-guide{order:-1}.service-hero{grid-template-columns:minmax(0,1fr) 65px}.service-art{height:84px}}

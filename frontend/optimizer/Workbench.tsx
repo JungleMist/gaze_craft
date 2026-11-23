@@ -70,6 +70,10 @@ function Review({ bundle }: { bundle: CandidateBundle }) {
       <p><span className="prediction-label">{bundle.labels.predicted}</span> {baseline ? '当前为无模型启发式（对比度 + 中心偏置），仅用于流程检查。' : `模型 SHA-256 ${bundle.saliency.sha256?.slice(0, 12)}…；${bundle.saliency.license}。`} 长页面按 4:3 分块预测后羽化合并，并乘以纵深先验。</p>
       {bundle.inputs.excluded.length > 0 && <details><summary>被排除的尝试（{bundle.inputs.excluded.length}）</summary><ul>{bundle.inputs.excluded.map(e => <li key={`${e.session_id}-${e.attempt_id}`}><code>{e.session_id} / {e.task_id}</code>：{e.reasons.join('、')}</li>)}</ul></details>}
     </section>
+    {bundle.ready_to_freeze === false && <p role="alert">请补齐三名成员的两项任务记录后重新运行优化器，当前候选可预览。</p>}
+    {bundle.history && <section className="panel"><h2>A0 与 B0 问题对照</h2><ul>{bundle.history.map((row,i) => <li key={i}>{row.status} · {row.finding.task_id} · {findingLabels[row.finding.kind]}
+      {row.previous && <span> · A0 {row.previous.evidence[0].metric} {fmt(row.previous.evidence[0].value, 3)} → B0 {fmt(row.finding.evidence[0].value, 3)}</span>}</li>)}</ul></section>}
+    <a className="text-link" href={renderPath(bundle.page_id, bundle.base_tokens, bundle.base_version)} target="_blank" rel="noreferrer">查看冻结父版布局 ↗</a>
     <div className="optimizer-grid">
       <section className="panel" aria-labelledby="findings-heading"><h2 id="findings-heading">诊断证据（{bundle.findings.length}）</h2>
         {bundle.findings.length ? <ol className="finding-list">{bundle.findings.map((f, i) => <li key={i}><strong>{i + 1}. {findingLabels[f.kind]}</strong><div className="small">任务 <code>{f.task_id}</code> · 目标 <code>{f.target_aoi}</code>{f.competitor_aoi && <> · 竞争 <code>{f.competitor_aoi}</code></>}</div>
@@ -93,7 +97,7 @@ function CandidateCard({ rank, candidate, base, active, status }: { rank: number
   const delta = candidate.score && base.score ? candidate.score.objective - base.score.objective : null;
   return <button type="button" className="candidate-card" aria-pressed={active} onClick={() => review.select(candidate.id)}>
     <strong>#{rank} · {candidate.operations.join(' + ')}</strong><span><code>{candidate.id}</code></span>
-    <span>J {fmt(candidate.score?.objective)}{delta !== null && `（相对 A ${signed(delta)}）`}</span>
+    <span>J {fmt(candidate.score?.objective)}{delta !== null && `（相对父版 ${signed(delta)}）`}</span>
     <span>状态：{status === 'accepted' ? '已采纳' : status === 'rejected' ? '已拒绝' : '待审核'}</span>
   </button>;
 }
@@ -187,6 +191,7 @@ function Decisions({ bundle }: { bundle: CandidateBundle }) {
     <div className="actions">
       <button type="button" className="button" disabled={!selected} onClick={() => act(() => review.accept(selected!, reason), `已采纳 ${selected}`)}>采纳当前候选</button>
       <button type="button" className="button secondary" disabled={!selected} onClick={() => act(() => review.reject(selected!, reason), `已拒绝 ${selected}`)}>拒绝当前候选</button>
+      <button type="button" className="button secondary" onClick={() => act(() => review.accept('base', reason), '已记录沿用父版布局')}>维持原版</button>
       <button type="button" className="button secondary" disabled={!state.decisions.length} onClick={() => act(() => review.undo(reason), '已撤销上一项决定')}>撤销上一步</button>
       <button type="button" className="button secondary" disabled={!state.accepted} onClick={() => void freeze()}>冻结为版本 {bundle.base_version === 'A' ? 'B' : 'C'} 并下载</button>
     </div>

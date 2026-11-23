@@ -1,0 +1,5 @@
+{
+  "url": "https://github.com/khawkins98/foveacast-training/releases/download/v0.2.0/foveacast-v3-3s-fp16.onnx",
+  "file": "optimizer-runs/models/foveacast-v3-3s-fp16.onnx",
+  "sha256": "842a23f97908d146b8749e05f6b220bdb495eae76c75cc7252550825585ef76e"
+}

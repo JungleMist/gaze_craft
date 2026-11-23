@@ -18,7 +18,7 @@ export function serializeSession(session: SessionRecord, format: 'json' | 'jsonl
       // Share the same preceding validation with the nested analysis summary.
       const validation = analysis.attempts[index].quality.validation;
       return JSON.stringify({ schema_version: session.schema_version, source: session.source, session_id: session.session_id, participant_id: session.participant_id,
-        cohort: session.cohort, page_id: session.page_id, version: session.version, gaze_engine: session.gaze_engine,
+        cohort: session.cohort, page_id: session.page_id, version: session.version, round: session.round, version_sha256: session.version_sha256, gaze_engine: session.gaze_engine,
         calibration_error_px: validation?.error_px ?? null, valid_gaze_ratio: validRatio(gaze),
         ...task, feedback_text: session.feedback?.text ?? '', feedback: session.feedback,
         gaze_analysis: { method_version: analysis.config.method_version, config: analysis.config, quality: analysis.attempts[index].quality, aoi_metrics: analysis.attempts[index].aoi_metrics } });

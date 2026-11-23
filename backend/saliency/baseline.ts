@@ -2,7 +2,7 @@ import type { ModelProvenance } from '../../frontend/optimizer/types';
 import { MODEL_HEIGHT, MODEL_WIDTH } from './tiling';
 
 export interface RgbImage { width: number; height: number; /** HWC, 0–255 */ data: Uint8Array; }
-export interface SaliencyModel { provenance: ModelProvenance; predict(image: RgbImage): Promise<Float32Array>; }
+export interface SaliencyModel { provenance: ModelProvenance; close?(): Promise<void>; predict(image: RgbImage): Promise<Float32Array>; }
 
 function boxBlur(source: Float32Array, width: number, height: number, radius: number): Float32Array {
   const integral = new Float64Array((width + 1) * (height + 1));

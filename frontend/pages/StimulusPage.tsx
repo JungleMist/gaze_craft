@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react';
+import { ServiceCase } from './ServiceCase';
 import { pages } from '../../configs/pages';
 import { baseLayout } from '../data/layout';
 import type { LayoutTokens, PageId } from '../data/types';
@@ -6,6 +7,7 @@ export function StimulusPage({ pageId, studyMode = false, tokens, versionLabel =
   const page = pages[pageId];
   const layout = tokens ?? baseLayout(pageId);
   const [selected, setSelected] = useState(false);
+  if (pageId !== 'event' && pageId !== 'course') return <ServiceCase id={pageId} layout={layout} studyMode={studyMode} version={versionLabel}/>;
   const variables = { '--page-title': `${layout.titleSize}px`, '--page-gap': `${layout.gap}px`, '--hero-height': `${layout.heroHeight}px`, ...(layout.heroArtScale !== 1 ? { '--hero-art-scale': layout.heroArtScale } : {}) } as CSSProperties;
   const raised = layout.factsPlacement === 'raised';
   const facts = <Facts pageId={pageId} layout={layout}/>;

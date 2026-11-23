@@ -97,14 +97,17 @@ export interface CandidateBundle {
   page_id: PageId;
   base_version: 'A' | 'B';
   base_tokens: LayoutTokens;
-  inputs: { sources: DataSource[]; session_ids: string[]; analysis_method_version: string | null; used: AttemptRef[]; excluded: ExcludedAttempt[]; feedback_codes: number };
+  parent_sha256?: string;
+  ready_to_freeze?: boolean;
+  history?: { finding: Finding; previous?: Finding; status: '持续' | '新增' | '缓解' | '待核实' }[];
+  inputs: { session_hashes?: Record<string,string>; sources: DataSource[]; session_ids: string[]; analysis_method_version: string | null; used: AttemptRef[]; excluded: ExcludedAttempt[]; feedback_codes: number };
   config: OptimizerConfig;
   saliency: ModelProvenance;
   findings: Finding[];
   base: EvaluatedCandidate;
   candidates: EvaluatedCandidate[];
   top: string[];
-  labels: { predicted: '模型预测注意力（非真实眼动）'; observed: '开发队列真实眼动' };
+  labels: { predicted: '模型预测注意力（非真实眼动）'; observed: '开发队列真实眼动' | 'TEST ONLY 合成眼动' };
 }
 
 export type DecisionAction = 'accept' | 'reject' | 'undo';
@@ -120,4 +123,10 @@ export interface FrozenVersion {
   bundle_sha256: string;
   decisions: Decision[];
   frozen_at: string;
+  parent_sha256?: string;
+  version_sha256?: string;
+  findings?: Finding[];
+  session_ids?: string[];
+  session_hashes?: Record<string,string>;
+  prediction?: { model: ModelProvenance; parent: CandidateScore | null; selected: CandidateScore | null };
 }

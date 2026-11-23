@@ -2,7 +2,7 @@
 // the same server's module loader, so no extra TypeScript runner is needed.
 import { createServer } from 'vite';
 
-const server = await createServer({ logLevel: 'warn', server: { host: 'localhost', port: 5174, strictPort: false } });
+const server = await createServer({ logLevel: 'warn', server: { host: 'localhost', port: 5174, strictPort: false, watch: null, hmr: false } });
 try {
   await server.listen();
   const url = server.resolvedUrls?.local[0];
