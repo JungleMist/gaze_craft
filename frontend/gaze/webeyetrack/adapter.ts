@@ -91,7 +91,7 @@ export class WebEyeTrackAdapter implements GazeAdapter {
       const result = await channel.request({ type: 'step', frame, frameId: ++this.frameId, capturedAt: performance.now() }, [frame.data.buffer]);
       if (generation !== this.generation || epoch !== this.epoch || this.paused || !result) return;
       this.latest = result; this.latestReceivedAt = performance.now();
-      this.listener?.(viewportPrediction(result, window.innerWidth, window.innerHeight), result.capturedAt - this.origin);
+      this.listener?.(viewportPrediction(result, window.innerWidth, window.innerHeight), result.capturedAt - this.origin, result.capturedAt);
     } catch (error) {
       if (generation === this.generation && this.wanted) { const onError = this.onError; this.stop(); onError?.(error); }
     } finally {
@@ -115,7 +115,7 @@ export class WebEyeTrackAdapter implements GazeAdapter {
   async finishCalibration(): Promise<void> {
     if (!this.channel) throw new Error('眼动模型已经停止。');
     this.pause(); const epoch = this.epoch; const generation = this.generation;
-    await this.channel.request({ type: 'fit' });
+    await this.channel.request({ type: 'fit', viewport: [window.innerWidth, window.innerHeight] });
     if (generation === this.generation && epoch === this.epoch) this.resume();
   }
   preview(show: boolean): void { if (this.video) this.video.hidden = !show; }

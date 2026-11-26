@@ -23,6 +23,8 @@ npm run dev
 mkdir -p optimizer-runs/internal
 ```
 
+开始正式采集前，在实验设备上用新版 WebEyeTrack 完成一次九点校准及五点独立验证。导出的 JSON 中，`gaze_engine.calibration_method` 应为 `blazegaze-spatial-cv-ridge-v2`。如果有效率很高但平均误差超过 150 CSS px，在质量页展开“查看五点误差与有效样本数”，下载本轮会话 JSON。失败记录可用于诊断，只有通过独立验证的会话才能进入任务。
+
 ### 如何读候选分数
 
 采集端复用 WebEyeTrack / BlazeGaze 或 WebGazer，每一轮固定同一个引擎。优化器将真实页面截图分块输入预训练 MSI-Net，得到自由浏览下的预测注意力分布。项目自身的有限 token 搜索只调整字号、间距、信息摆放、强调程度和横幅比例。它先检查两个测量视口的布局、焦点顺序和文字对比度，再按任务 AOI 的预测质量、干扰区份额和编辑成本综合排序。审核时同时看面积校正后的份额。某版提高模型分数却让其中一题更难完成，这项分歧应保留在报告中。

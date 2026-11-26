@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import type { GazeAdapter, GazeListener } from '../../frontend/gaze/adapter';
 declare global { interface Window { __gazeTest: { starts: number; stops: number; calibration: number; active: boolean; mode: string }; } }
-export async function installFake(page: Page, mode: 'good' | 'bad' | 'denied' | 'lost' = 'good') {
+export async function installFake(page: Page, mode: 'good' | 'biased' | 'bad' | 'denied' | 'lost' = 'good') {
   await page.addInitScript((mode) => {
     let listener: GazeListener | undefined;
     let timer: number | undefined;
@@ -11,7 +11,8 @@ export async function installFake(page: Page, mode: 'good' | 'bad' | 'denied' | 
       const target = document.querySelector('[data-testid=validation-target]')?.getBoundingClientRect();
       const x = target ? target.x + target.width / 2 : 350;
       const y = target ? target.y + target.height / 2 : 350;
-      listener?.(mode === 'bad' || mode === 'lost' ? null : { x: x + 2, y: y + 2 }, performance.now());
+      const prediction = mode === 'biased' ? { x: innerWidth / 2, y: innerHeight / 2 } : { x: x + 2, y: y + 2 };
+      listener?.(mode === 'bad' || mode === 'lost' ? null : prediction, performance.now());
     };
     const adapter: GazeAdapter = {
       source: 'test-double',

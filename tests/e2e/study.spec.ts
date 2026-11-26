@@ -56,7 +56,13 @@ test('denied camera permission is recoverable and supports camera-free preview',
   await expect(page.locator('[data-stimulus]')).toBeVisible();
 });
 test('failed independent validation cannot enter tasks or silently train the model', async ({ page }) => {
-  await installFake(page, 'bad'); await start(page); await validate(page, false);
+  await installFake(page, 'biased'); await start(page); await validate(page, false);
+  await expect(page.getByText('100.0%', { exact: true })).toBeVisible();
+  await page.getByText('查看五点误差与有效样本数').press('Enter');
+  await expect(page.getByText(/中心 · 0.0 CSS px/)).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: '下载本轮会话 JSON' }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.json$/);
   await expect(page.getByRole('button', { name: '进入任务说明' })).toHaveCount(0);
   expect(await page.evaluate(() => window.__gazeTest.calibration)).toBe(45);
   await page.getByRole('button', { name: '重新校准' }).click();

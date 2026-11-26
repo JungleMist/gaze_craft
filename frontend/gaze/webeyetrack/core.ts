@@ -1,12 +1,12 @@
 import type { FaceLandmarker, FaceLandmarkerResult } from '@mediapipe/tasks-vision';
 import * as tf from '@tensorflow/tfjs';
-import { Matrix, pseudoInverse } from 'ml-matrix';
+import { fitPersonalMapping, project, type MappingSample } from './personalMapping';
 import { computeEAR, computeFaceOrigin3D, createIntrinsicsMatrix, createPerspectiveMatrix, estimateFaceWidth, faceReconstruction, getHeadVector, obtainEyePatch, translateMatrix } from './vendor/mathUtils';
 import type { FramePrediction } from './protocol';
 import { createFaceLandmarker } from './landmarker';
 
 interface Features { embedding: number[]; head: number[]; origin: number[]; }
-interface CalibrationSample extends Features { target: [number, number]; }
+type FrameSignal = Pick<MappingSample, 'embedding' | 'modelPog'>;
 
 // WebEyeTrack's pretrained encoder, head, and metric preprocessing. Application
 // lifecycle and calibration are explicit; there are no global click listeners.
@@ -15,13 +15,11 @@ export class WebEyeTrackCore {
   private model?: tf.LayersModel;
   private encoder?: tf.LayersModel;
   private head?: tf.LayersModel;
-  private initialWeights: tf.Tensor[] = [];
-  private optimizer?: tf.Optimizer;
   private faceWidth?: number;
-  private frames = new Map<number, Features>();
-  private samples: CalibrationSample[] = [];
+  private frames = new Map<number, FrameSignal>();
+  private samples: MappingSample[] = [];
   private usedFrames = new Set<number>();
-  private affine?: number[][];
+  private mapping?: ReturnType<typeof fitPersonalMapping>;
 
   async initialize(baseUrl: string): Promise<void> {
     try {
@@ -32,8 +30,7 @@ export class WebEyeTrackCore {
       this.encoder = this.model.getLayer('cnn_encoder') as tf.LayersModel;
       this.encoder.trainable = false;
       this.head = this.model.getLayer('gaze_mlp') as tf.LayersModel;
-      this.head.trainable = true;
-      this.initialWeights = this.head.getWeights().map(weight => weight.clone());
+      this.head.trainable = false;
     } catch (error) { this.dispose(); throw error; }
   }
 
@@ -70,8 +67,13 @@ export class WebEyeTrackCore {
       return { frameId, capturedAt, status: 'no-face' };
     }
     const modelPog = this.predict([features])[0];
-    const normPog = this.affine ? this.affine.map(row => row[0] * modelPog[0] + row[1] * modelPog[1] + row[2]) : modelPog;
-    this.frames.set(frameId, features);
+    if (!modelPog.every(Number.isFinite)) {
+      this.frames.clear();
+      return { frameId, capturedAt, status: 'no-face' };
+    }
+    const signal = { modelPog, embedding: features.embedding };
+    const normPog = this.mapping ? project(this.mapping, signal) : modelPog;
+    this.frames.set(frameId, signal);
     while (this.frames.size > 3) this.frames.delete(this.frames.keys().next().value!);
     // Deliberately no Kalman filtering or clipping: out-of-viewport predictions
     // must remain visible to quality checks and raw exports.
@@ -93,39 +95,18 @@ export class WebEyeTrackCore {
     return tf.tidy(() => (this.head!.predict(this.inputs(samples)) as tf.Tensor).arraySync() as number[][]);
   }
 
-  async fit(): Promise<void> {
-    if (!this.head || new Set(this.samples.map(sample => sample.target.join(','))).size < 9) throw new Error('需要覆盖九个校准位置的有效样本。');
-    const inputs = this.inputs(this.samples);
-    const targets = tf.tensor2d(this.samples.map(sample => sample.target));
-    try {
-      this.optimizer?.dispose(); this.optimizer = tf.train.adam(1e-5);
-      this.head.compile({ optimizer: this.optimizer, loss: 'meanSquaredError' });
-      // Cache encoder embeddings so personal adaptation trains only the small
-      // MLP, without retaining eye/face images or re-running the CNN each epoch.
-      await this.head.fit(inputs, targets, { epochs: 5, batchSize: 8, shuffle: false, verbose: 0 });
-      const predictions = this.predict(this.samples);
-      if (!predictions.flat().every(Number.isFinite)) throw new Error('个人校准产生无效数值，请重新校准。');
-      const x = new Matrix(predictions.map(point => [...point, 1]));
-      // Regularized least squares handles near-collinear model outputs.
-      const transpose = x.transpose();
-      const gram = transpose.mmul(x).add(Matrix.eye(3).mul(1e-6));
-      const affine = pseudoInverse(gram).mmul(transpose).mmul(new Matrix(this.samples.map(sample => sample.target))).transpose().to2DArray();
-      if (!affine.flat().every(Number.isFinite)) throw new Error('个人校准拟合失败，请重新校准。');
-      this.affine = affine;
-    } catch (error) { this.reset(); throw error; }
-    finally { tf.dispose(inputs); targets.dispose(); this.samples = []; this.frames.clear(); this.usedFrames.clear(); }
+  fit(viewport: [number, number]): void {
+    try { this.mapping = fitPersonalMapping(this.samples, viewport); }
+    finally { this.samples = []; this.frames.clear(); this.usedFrames.clear(); }
   }
 
   reset(): void {
-    this.head?.setWeights(this.initialWeights);
-    this.optimizer?.dispose(); this.optimizer = undefined;
-    this.affine = undefined; this.faceWidth = undefined;
+    this.mapping = undefined; this.faceWidth = undefined;
     this.frames.clear(); this.samples = []; this.usedFrames.clear();
   }
   dispose(): void {
     this.face?.close(); this.face = undefined;
-    this.optimizer?.dispose(); this.optimizer = undefined;
-    tf.dispose(this.initialWeights); this.initialWeights = [];
+    this.mapping = undefined; this.faceWidth = undefined;
     this.model?.dispose(); this.model = undefined; this.encoder = undefined; this.head = undefined;
     this.frames.clear(); this.samples = []; this.usedFrames.clear();
   }

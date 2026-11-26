@@ -9,6 +9,6 @@ export type WorkerRequest = { id: number } & (
   | { type: 'init'; baseUrl: string }
   | { type: 'step'; frame: ImageData; frameId: number; capturedAt: number }
   | { type: 'calibrate'; frameId: number; target: [number, number] }
-  | { type: 'fit' | 'reset' }
+  | { type: 'fit'; viewport: [number, number] } | { type: 'reset' }
 );
 export interface WorkerReply { id: number; result?: FramePrediction; error?: string; }

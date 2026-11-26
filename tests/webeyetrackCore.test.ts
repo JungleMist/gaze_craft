@@ -32,7 +32,7 @@ vi.mock('@tensorflow/tfjs', async importOriginal => {
 let core: WebEyeTrackCore | undefined;
 afterEach(() => { core?.dispose(); core = undefined; detection.visible = true; detection.open = true; });
 describe('real pretrained BlazeGaze model lifecycle with synthetic preprocessing', () => {
-  it('fits only explicit samples, resets personalized weights, and releases tensors', async () => {
+  it('fits only explicit samples, clears the personal mapping, and releases tensors', async () => {
     const initialCount = tf.memory().numTensors;
     core = new WebEyeTrackCore(); await core.initialize('local-test-assets');
     const frame = { width: 640, height: 480, data: new Uint8ClampedArray(640 * 480 * 4) } as ImageData;
@@ -47,7 +47,7 @@ describe('real pretrained BlazeGaze model lifecycle with synthetic preprocessing
       core.step(frame, ++id, id * 10); core.calibrate(id, [x, y]);
       expect(() => core!.calibrate(id, [x, y])).toThrow('等待新的有效画面');
     }
-    await core.fit();
+    core.fit([1366, 768]);
     expect(core.step(frame, 30, 300).normPog!.every(Number.isFinite)).toBe(true);
     core.reset();
     const reset = core.step(frame, 31, 310);

@@ -43,6 +43,25 @@ describe('study lifecycle', () => {
     controller.startValidation(); await vi.advanceTimersByTimeAsync(10000);
     expect(fake.calibrate).toHaveBeenCalledTimes(46); expect(fake.finishCalibration).toHaveBeenCalledTimes(1);
   });
+  it('excludes delayed frames and blinks from before target settling, then admits a valid retry', async () => {
+    await controller.consent(); await calibrateAndValidate(false);
+    await controller.recalibrate();
+    for (let i = 0; i < 45; i++) await controller.calibrationClick();
+    controller.startValidation();
+    for (const [x, y] of validationPositions) {
+      const start = performance.now();
+      await vi.advanceTimersByTimeAsync(700);
+      receive({ x: 1, y: 1 }, 0, start - 100);
+      receive(null, 0, start + 300);
+      for (let n = 0; n < 5; n++) receive({ x: x * 1366, y: y * 768 }, 0, start + 500 + n);
+      await vi.advanceTimersByTimeAsync(1300);
+    }
+    const [failed, retry] = controller.session!.validations;
+    expect(failed.passed).toBe(false);
+    expect(retry).toMatchObject({ passed: true, valid_ratio: 1, error_px: 0 });
+    expect(retry.points.every(point => point.sample_count === 5)).toBe(true);
+    controller.proceed(); expect(controller.getSnapshot().stage).toBe('intro');
+  });
   it('does not advance late calibration completions after hiding or exiting', async () => {
     await controller.consent();
     let accept: () => void = () => {};

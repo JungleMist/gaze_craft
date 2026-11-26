@@ -57,7 +57,7 @@ export class StudyController {
     this.update({ stage: 'loading', error: '', taskIndex: 0, trackingLost: false });
     const session = this.session;
     try {
-      await this.adapter.start((data, elapsed) => { if (session === this.session && session.status === 'in-progress') this.receive(data, elapsed); }, error => {
+      await this.adapter.start((data, elapsed, capturedAt) => { if (session === this.session && session.status === 'in-progress') this.receive(data, elapsed, capturedAt); }, error => {
         if (session !== this.session || session.status !== 'in-progress') return;
         this.finishTask('', 'exited'); this.stopTimers(); this.adapter?.stop();
         if (this.session) this.session.status = 'exited';
@@ -68,18 +68,21 @@ export class StudyController {
       this.beginCalibration();
     } catch (error) { if (generation === this.generation) { this.adapter.stop(); this.update({ stage: 'error', error: cameraError(error) }); } }
   }
-  private receive(data: GazeData | null, elapsed: number) {
+  private receive(data: GazeData | null, elapsed: number, capturedAt?: number) {
     const stage = this.state.stage;
     if (!this.session || !['calibration', 'validation', 'task'].includes(stage)) return;
     const gaze = classifyGaze(data, window.innerWidth, window.innerHeight);
     if (gaze.valid) { this.lastValid = performance.now(); if (this.state.trackingLost) this.update({ trackingLost: false }); }
     // The first 500 ms at each validation target are settling time, never training or scored samples.
-    if (stage === 'validation' && this.now() - this.pointStart < captureConfig.validationSettleMs) return;
-    this.session.samples.push({ ...gaze, t_ms: this.now(), engine_elapsed_ms: Number.isFinite(elapsed) ? elapsed : null,
+    const received = this.now();
+    const frameTime = capturedAt === undefined ? received : capturedAt - this.origin;
+    if (stage === 'validation' && (frameTime < this.pointStart + captureConfig.validationSettleMs ||
+      frameTime >= this.pointStart + captureConfig.validationDurationMs)) return;
+    this.session.samples.push({ ...gaze, t_ms: received, engine_elapsed_ms: Number.isFinite(elapsed) ? elapsed : null,
       phase: stage as 'calibration' | 'validation' | 'task', task_id: stage === 'task' ? this.currentTask.id : null, attempt_id: stage === 'task' ? this.attemptId : null,
       scroll_x: window.scrollX, scroll_y: window.scrollY, validation_point: stage === 'validation' ? this.state.validationIndex : null,
       ...(this.adapter?.source === 'webeyetrack' ? { model_x: Number.isFinite(data?.model_x) ? data!.model_x : null,
-        model_y: Number.isFinite(data?.model_y) ? data!.model_y : null, captured_at_ms: Number.isFinite(data?.captured_at) ? data!.captured_at! - this.origin : null } : {}) });
+        model_y: Number.isFinite(data?.model_y) ? data!.model_y : null, captured_at_ms: capturedAt === undefined ? null : frameTime } : {}) });
   }
   private monitorTracking() {
     clearInterval(this.lostTimer); this.lastValid = performance.now();

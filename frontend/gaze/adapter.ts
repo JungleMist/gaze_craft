@@ -2,7 +2,7 @@ import type { DataSource } from '../data/types';
 import { defaultGazeEngine, type GazeEngineId } from '../../configs/gaze';
 import { WebEyeTrackAdapter } from './webeyetrack/adapter';
 export interface GazeData { x: number; y: number; model_x?: number; model_y?: number; captured_at?: number; }
-export type GazeListener = (data: GazeData | null, elapsed: number) => void;
+export type GazeListener = (data: GazeData | null, elapsed: number, capturedAt?: number) => void;
 export interface GazeAdapter {
   readonly source: DataSource;
   readonly metadata?: { model_revision: string; calibration_method: string; smoothing: 'none'; clipping: false };

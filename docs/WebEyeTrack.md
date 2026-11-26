@@ -9,7 +9,7 @@ npm ci
 npm run dev
 ```
 
-Open `/debug/webeyetrack` to inspect the live prediction. Explicitly consent, start the camera, then run nine-point calibration. Look at each target, allow at least 500 ms to settle, and click five times while waiting for new frames. Repeated frames, blinks, missing faces, and frames older than 500 ms are rejected without advancing progress. After the last accepted sample, wait for personal fitting. Debug calibration alone does not establish accuracy; use `/study/event` or `/study/course` for independent five-point validation.
+Open `/debug/webeyetrack` to inspect the live prediction. Explicitly consent, start the camera, then run nine-point calibration. Look at each target, allow at least 500 ms to settle, and click five times while waiting for new frames. Repeated frames, blinks, missing faces, and stale results are rejected without advancing progress. After the last accepted sample, wait for personal fitting. Debug calibration alone does not establish accuracy; use `/study/event` or `/study/course` for independent five-point validation.
 
 The study consent page selects WebEyeTrack by default and offers WebGazer as a comparison. `/debug/webgazer` keeps the original engine available. Both debug routes keep their data separate from study sessions. Camera access requires localhost or HTTPS; desktop Chrome / Edge is the supported pilot environment.
 
@@ -28,11 +28,11 @@ This is an adapted WebEyeTrack pipeline, not the unmodified npm proxy. In partic
 
 MediaPipe detects one face; WebEyeTrack's eye crop, iris-based face scale, metric face reconstruction and head vector feed the original frozen CNN encoder and gaze MLP. A closed eye or missing/insufficient face landmarks produces an invalid sample, never a `(0,0)` center placeholder.
 
-Only explicit calibration clicks may add samples. Each target gets a 500 ms settling interval; frames must be fresh and unique. There is no window click listener or task-time online learning. Forty-five accepted samples cover all nine target positions. The worker caches only embeddings, head vectors and gaze origins for personal fitting; webcam frames and eye crops are not retained as calibration records.
+Only explicit calibration clicks may add samples. Each target gets a 500 ms settling interval; frames must be fresh and unique. There is no window click listener or task-time online learning. Forty-five accepted samples cover all nine target positions. The worker retains only encoder embeddings, base-model predictions and targets for fitting.
 
-`blazegaze-mlp5-affine-v1` freezes the CNN and fine-tunes only the small gaze MLP using the calibration embeddings (Adam, learning rate 1e-5, five epochs, batch size eight, deterministic sample order). It then fits a regularized 2D affine mapping (ridge 1e-6) on the same calibration samples. A fresh, independent validation stage evaluates the resulting pipeline; training loss and calibration fit are not used as validation accuracy.
+`blazegaze-spatial-cv-ridge-v2` freezes both pretrained networks. It compares a centered ridge mapping of the two base-model outputs with a centered ridge mapping of the eye embeddings. Each of the nine calibration positions is withheld in turn with all its clicks. The mapping with lower total held-out Euclidean error in viewport CSS pixels is refitted on all calibration clicks. Five-point validation and task data never enter this selection. Historical `blazegaze-mlp5-affine-v1` sessions used personal MLP fine-tuning followed by a 2D affine mapping.
 
-The worker does not apply Kalman smoothing or clip coordinates. Out-of-viewport predictions reach the existing classifier and remain in exports with invalid markers. Do not interpret a visually smoother cursor as more accurate. Reset restores the original head weights and clears person-specific geometry, calibration features and affine parameters. Stop terminates the worker and stops every owned media track, including a camera stream returned after a cancelled start.
+The worker does not apply Kalman smoothing or clip coordinates. Out-of-viewport predictions reach the existing classifier and remain in exports with invalid markers. Do not interpret a visually smoother cursor as more accurate. Reset clears person-specific geometry, calibration features and the fitted mapping. Stop terminates the worker and stops every owned media track, including a camera stream returned after a cancelled start.
 
 Pause suppresses callbacks and drops late results. Interrupted fitting cannot advance the study or mark debug calibration complete. Resize invalidates calibration before continuing the study. Worker faults and timeouts stop capture and report an error; they are not converted into plausible gaze points.
 
@@ -46,13 +46,13 @@ Version 1.0 full-session JSON remains backward compatible with historical WebGaz
 | `gaze_engine.model_revision` | Pinned upstream source/model commit |
 | `gaze_engine.calibration_method` | Application calibration policy identifier |
 | `gaze_engine.smoothing`, `clipping` | `none`, `false` |
-| sample `x`, `y` | Unsmoothed, unclipped post-affine prediction, viewport CSS pixels |
-| sample `model_x`, `model_y` | Personal MLP output before affine mapping, in the same CSS coordinate system |
-| sample `captured_at_ms` | Canvas-read time relative to study session origin; null for invalid tracking callbacks |
+| sample `x`, `y` | Unsmoothed, unclipped personalized prediction, viewport CSS pixels |
+| sample `model_x`, `model_y` | Base MLP output before personal mapping (v1 used a fine-tuned MLP), in the same CSS coordinate system |
+| sample `captured_at_ms` | Canvas-read time relative to study session origin; also available for invalid tracking callbacks in v2 |
 
-`t_ms` remains callback reception time. `captured_at_ms` is an application sampling timestamp, not a hardware exposure timestamp; its difference from `t_ms` does not establish full sensor-to-screen latency. Coordinate conversion uses viewport width/height and center-origin normalized PoG; it does not multiply by DPR or scroll offsets. The displayed video preview is mirrored; model input is not.
+For WebEyeTrack, the study uses canvas-read time to exclude frames captured before the current target settled, including late invalid callbacks. WebGazer uses callback time. `t_ms` remains callback reception time. `captured_at_ms` is an application sampling timestamp, not a hardware exposure timestamp; its difference from `t_ms` does not establish full sensor-to-screen latency. Coordinate conversion uses viewport width/height and center-origin normalized PoG; it does not multiply by DPR or scroll offsets. The displayed video preview is mirrored; model input is not.
 
-Full JSON preserves metadata and pre-affine coordinates. Task JSONL includes engine metadata. Sample CSV appends the new columns after the original columns. The local full-session importer whitelists the optional metadata/coordinates and rejects malformed values; it does not import facial landmarks, images, embeddings or model weights. No images, face landmarks or personal model parameters are exported or persisted to localStorage/IndexedDB.
+Full JSON preserves metadata and the MLP coordinates before the personal mapping. Task JSONL includes engine metadata. Sample CSV appends the new columns after the original columns. The local full-session importer whitelists the optional metadata/coordinates and rejects malformed values; it does not import facial landmarks, images, embeddings or model weights. No images, face landmarks or personal model parameters are exported or persisted to localStorage/IndexedDB.
 
 ## Assets and deployment
 
@@ -62,6 +62,6 @@ The application only creates the worker and loads runtime models after consent. 
 
 ## Verification boundary
 
-Unit tests exercise CSS conversion, invalid states, explicit calibration, cancellation, late callbacks/streams, worker errors/timeouts, metadata round trips, and asynchronous controller transitions. A real pretrained-model test uses synthetic preprocessing, then runs the original CNN/MLP, fits the personal head, resets it, and checks tensor disposal. The synthetic preprocessing is a test double, not a participant measurement.
+Unit tests exercise CSS conversion, invalid states, explicit calibration, cancellation, late callbacks/streams, worker errors/timeouts, metadata round trips, and asynchronous controller transitions. A real pretrained-model test uses synthetic preprocessing, then runs the original CNN/MLP, fits the personal mapping, resets it, and checks tensor disposal. The synthetic preprocessing is a test double, not a participant measurement.
 
 Chrome synthetic-camera tests exercise actual local MediaPipe/WASM and BlazeGaze model loading, worker startup, invalid-frame rejection and media cleanup. Full workflow tests use labelled test-double predictions. Neither establishes human gaze accuracy, AOI validity, drift robustness or performance on real devices. These require a consented human pilot using independent target positions, actual webpage AOIs, lighting/head-motion conditions and extended sessions.

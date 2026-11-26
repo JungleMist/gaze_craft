@@ -11,7 +11,7 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
         case 'init': await core.initialize(request.baseUrl); break;
         case 'step': result = core.step(request.frame, request.frameId, request.capturedAt); break;
         case 'calibrate': core.calibrate(request.frameId, request.target); break;
-        case 'fit': await core.fit(); break;
+        case 'fit': core.fit(request.viewport); break;
         case 'reset': core.reset(); break;
       }
       self.postMessage({ id: request.id, result } satisfies WorkerReply);

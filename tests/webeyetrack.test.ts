@@ -34,7 +34,7 @@ describe('WebEyeTrack viewport contract', () => {
 describe('worker request lifecycle', () => {
   it('matches replies by request id and surfaces calibration errors without losing the channel', async () => {
     const worker = new FakeWorker(); const channel = new WorkerChannel(worker.asWorker());
-    const first = channel.request({ type: 'reset' }); const second = channel.request({ type: 'fit' });
+    const first = channel.request({ type: 'reset' }); const second = channel.request({ type: 'fit', viewport: [1366, 768] });
     worker.reply(2); worker.reply(1, undefined, '校准失败');
     await expect(second).resolves.toBeUndefined(); await expect(first).rejects.toThrow('校准失败');
     channel.close(); expect(worker.terminate).toHaveBeenCalledTimes(1);
@@ -43,7 +43,7 @@ describe('worker request lifecycle', () => {
     vi.useFakeTimers();
     for (const cause of ['stop', 'crash', 'timeout']) {
       const worker = new FakeWorker(); const channel = new WorkerChannel(worker.asWorker());
-      const pending = channel.request({ type: cause === 'timeout' ? 'reset' : 'fit' }); const rejected = expect(pending).rejects.toThrow();
+      const pending = channel.request(cause === 'timeout' ? { type: 'reset' } : { type: 'fit', viewport: [1366, 768] }); const rejected = expect(pending).rejects.toThrow();
       if (cause === 'stop') channel.close();
       else if (cause === 'crash') worker.onerror?.();
       else await vi.advanceTimersByTimeAsync(60000);
@@ -55,7 +55,7 @@ describe('worker request lifecycle', () => {
     vi.useFakeTimers();
     for (const type of ['init', 'fit'] as const) {
       const worker = new FakeWorker(); worker.autoInit = false; const channel = new WorkerChannel(worker.asWorker());
-      const pending = type === 'init' ? channel.request({ type, baseUrl: '/vendor' }) : channel.request({ type }); const rejected = expect(pending).rejects.toThrow('超时');
+      const pending = type === 'init' ? channel.request({ type, baseUrl: '/vendor' }) : channel.request({ type, viewport: [1366, 768] }); const rejected = expect(pending).rejects.toThrow('超时');
       await vi.advanceTimersByTimeAsync(60000); expect(worker.terminate).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(240000); await rejected; expect(worker.terminate).toHaveBeenCalledTimes(1);
     }
@@ -102,7 +102,7 @@ describe('WebEyeTrack camera adapter', () => {
   });
   it('uses explicit calibration only, rejects stale/closed samples, pauses and requires fresh frames', async () => {
     const listener = vi.fn(); await adapter.start(listener);
-    await nextFrame(); expect(listener).toHaveBeenCalledWith(expect.objectContaining({ x: window.innerWidth / 2 }), 0);
+    await nextFrame(); expect(listener).toHaveBeenCalledWith(expect.objectContaining({ x: window.innerWidth / 2 }), 0, 100);
     window.dispatchEvent(new MouseEvent('click', { clientX: 100, clientY: 200 }));
     expect(worker.requests.filter(request => request.type === 'calibrate')).toHaveLength(0);
     const pending = adapter.calibrate(window.innerWidth * 0.1, window.innerHeight * 0.12);
@@ -110,7 +110,7 @@ describe('WebEyeTrack camera adapter', () => {
     expect(request).toMatchObject({ type: 'calibrate', frameId: 1, target: [-0.4, -0.38] });
     worker.reply(request.id); await pending;
     adapter.pause(); await expect(adapter.calibrate(20, 20)).rejects.toThrow('等待新的有效画面');
-    adapter.resume(); time = 200; await nextFrame('closed'); expect(listener).toHaveBeenLastCalledWith(null, 100);
+    adapter.resume(); time = 200; await nextFrame('closed'); expect(listener).toHaveBeenLastCalledWith(null, 100, 200);
     await expect(adapter.calibrate(20, 20)).rejects.toThrow();
     time = 300; await nextFrame(); time = 900;
     await expect(adapter.calibrate(20, 20)).rejects.toThrow();

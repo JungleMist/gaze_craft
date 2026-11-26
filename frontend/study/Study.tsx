@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { calibrationPositions, validationPositions, captureConfig } from '../../configs/capture';
 import type { GazeEngineId } from '../../configs/gaze';
 import { isPageId, pages } from '../../configs/pages';
+import { downloadSession } from '../data/export';
 import { captureAois } from '../data/aoi';
 import { selectedAssignment } from '../experiment/Host';
 import { isCase } from '../experiment/protocol';
@@ -67,9 +68,18 @@ function Calibration({ point, clicks, lost, busy, fitting, error, exit }: { poin
   return <main className="calibration-screen"><div className="calibration-instructions"><h1>{fitting ? '正在适配个人眼动模型' : '看着圆点，点击五次'}</h1><p role="status">{fitting ? '请稍候，完成后将进入独立验证。' : `校准点 ${point + 1} / 9 · 已点击 ${clicks} / 5${lost ? ' · 跟踪丢失，请正对摄像头' : ''}`}</p><p className="small">头部保持稳定。也可注视圆点后用空格键点击；等待新画面后再点击。</p>{error && <p role="alert">{error}</p>}</div><button ref={target} disabled={busy} className="calibration-dot" data-testid="calibration-target" aria-label={`校准点 ${point + 1}，已点击 ${clicks} 次`} style={{ left: `${calibrationPositions[point][0] * 100}%`, top: `${calibrationPositions[point][1] * 100}%` }} onClick={() => void study.calibrationClick()}>{5 - clicks}</button><button className="calibration-exit text-link" onClick={exit}>退出采集</button></main>;
 }
 function Quality() {
-  const result = study.session?.validations.at(-1);
-  if (!result) return null;
-  return <main className="study-card"><div className="eyebrow">VALIDATION / QUALITY CHECK</div><h1 tabIndex={-1}>{result.passed ? '验证通过，可以开始任务' : '定位暂未达到试采集门槛'}</h1><dl className="quality-grid"><div><dt>平均误差</dt><dd>{result.error_px === null ? '无有效样本' : `${result.error_px.toFixed(1)} px`}</dd></div><div><dt>有效回调比例</dt><dd>{(result.valid_ratio * 100).toFixed(1)}%</dd></div></dl><p>当前 pilot 门槛：平均误差 ≤{captureConfig.maxErrorPx} CSS px、有效回调 ≥{captureConfig.minValidRatio * 100}%，且每点至少 {captureConfig.minValidationSamplesPerPoint} 个有效样本。</p><p className="muted">有效比例以预测回调为分母。门槛是可配置的开发初值，仍需以真实设备验证。</p><div className="actions">{result.passed && <button className="button" onClick={() => study.proceed()}>进入任务说明</button>}<button className="button secondary" onClick={() => void study.recalibrate()}>重新校准</button></div></main>;
+  const session = study.session;
+  const result = session?.validations.at(-1);
+  if (!session || !result) return null;
+  return <main className="study-card"><div className="eyebrow">VALIDATION / QUALITY CHECK</div><h1 tabIndex={-1}>{result.passed ? '验证通过，可以开始任务' : '定位暂未达到试采集门槛'}</h1><dl className="quality-grid"><div><dt>平均误差</dt><dd>{result.error_px === null ? '无有效样本' : `${result.error_px.toFixed(1)} px`}</dd></div><div><dt>有效回调比例</dt><dd>{(result.valid_ratio * 100).toFixed(1)}%</dd></div></dl><p>当前 pilot 门槛：平均误差 ≤{captureConfig.maxErrorPx} CSS px、有效回调 ≥{captureConfig.minValidRatio * 100}%，且每点至少 {captureConfig.minValidationSamplesPerPoint} 个有效样本。</p><p className="muted">有效比例以预测回调为分母。门槛是可配置的开发初值，仍需以真实设备验证。</p>
+    {!result.passed && <details>
+      <summary>查看五点误差与有效样本数</summary>
+      <ol>{result.points.map((point, i) => <li key={i}>
+        {['左上', '右上', '中心', '左下', '右下'][i]} · {point.error_px === null ? '无有效样本' : `${point.error_px.toFixed(1)} CSS px`} · 有效 {point.valid_count} / {point.sample_count}
+      </li>)}</ol>
+      <button className="button secondary" onClick={() => downloadSession(session, 'json')}>下载本轮会话 JSON</button>
+    </details>}
+    <div className="actions">{result.passed && <button className="button" onClick={() => study.proceed()}>进入任务说明</button>}<button className="button secondary" onClick={() => void study.recalibrate()}>重新校准</button></div></main>;
 }
 function TaskView({ pageId, paused, lost }: { pageId: PageId; paused: boolean; lost: boolean }) {
   const [answer, setAnswer] = useState('');
