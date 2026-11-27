@@ -71,7 +71,7 @@ Our contributions are:
   \item a concrete agenda for improving gaze accuracy, attention-to-layout algorithms, evaluation metrics, and the range of design objects.
 \end{enumerate}
 
-\section{Related Work and Technical Stack}
+\section{Related Work}
 
 \subsection{Attention-Aware Layout Optimization}
 
@@ -86,30 +86,6 @@ WebGazer estimates gaze from a webcam by fitting a mapping from eye features to 
 \subsection{Human-in-the-Loop Evaluation}
 
 Human-centered AI emphasizes human control, reliability, and contestability rather than full automation \citep{shneiderman2020human}. GazeCraft applies this principle at two points. First, the reviewer sees findings, constraints, predicted changes, and reasons, and can accept, reject, undo, or keep the original. Second, the frozen version is evaluated with task-level measures, not only with the optimizer's objective. For attention analysis we use semantic AOIs and time-supported gaze intervals rather than pixel-wise heatmap differences across layouts \citep{holmqvist2011eye}. For the optimizer we report area-normalized attention alongside raw attention, because a larger target can accumulate more predicted mass without becoming easier to find. Accessibility checks follow WCAG 2.2 contrast and target-size guidance \citep{w3c2023wcag22}. Saliency evaluation metrics such as CC, NSS, and KLD have different sensitivities and should not be treated as interchangeable \citep{bylinskii2019metrics}; our pilot reports the objective and its components separately for this reason.
-
-\subsection{Technical Stack}
-
-Table~\ref{tab:stack} summarizes the implementation. The system is a static React application with no backend service: camera frames, gaze samples, and responses stay in browser memory, and the researcher downloads JSON, JSONL, or CSV files. The offline optimizer is a Node CLI that starts Vite, renders candidates through a dedicated route, measures them with Playwright, and runs ONNX inference locally.
-
-\begin{table}[t]
-\centering
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}p{0.16\linewidth}p{0.76\linewidth}@{}}
-\toprule
-Layer & Implementation \\
-\midrule
-User interface & React 19.2, TypeScript 5.9, Vite 7.2, React Router 7.9, Tailwind CSS 4.1 with CSS variables \\
-Gaze capture & WebEyeTrack/BlazeGaze at pinned commit \texttt{75fbd2f}, TensorFlow.js 4.22, MediaPipe Tasks Vision 0.10.18, ml-matrix 6.12; WebGazer 3.5.3 as a comparison engine \\
-Gaze analysis & Custom TypeScript for cleaning, AOI mapping, time-weighted heatmaps, imports, and exports \\
-Optimizer & Node CLI, Playwright 1.56 with desktop Chrome, ONNX Runtime 1.31.1, Foveacast MSI-Net 3-second FP16 model fine-tuned on UEyes \\
-Testing & Vitest 4.0, Testing Library, jsdom 27; Playwright end-to-end tests \\
-Runtime & Node 22.12+ or 24 LTS; browser-memory data; JSON/JSONL/CSV downloads \\
-\bottomrule
-\end{tabular}
-\caption{Implementation stack. The optimizer is offline; the web application has no backend service and uploads no gaze or video data.}
-\label{tab:stack}
-\end{table}
 
 \section{Method}
 
@@ -204,6 +180,30 @@ The model is the Foveacast MSI-Net 3-second FP16 model fine-tuned on UEyes, with
 The review workbench shows findings with evidence, the live candidate render, constraint status, per-task attention deltas, and the predicted objective. The reviewer can accept, reject, or undo a candidate, and must record a reason for each decision. Freezing a version writes the full token vector, candidate identifier, bundle hash, parent hash, decision log, and session identifiers. A frozen version cannot be replaced in the same batch; a changed design requires a new batch. This makes the A/B/C versions auditable and prevents post-hoc tuning against evaluation data.
 
 The experiment protocol separates development from retest. A0 sessions are collected on the original page. Their evidence produces B, which is frozen before B0 sessions. B0 evidence produces C, which is frozen before any retest. The retest schedule rotates A, B, and C across members and time slots so that each member sees each version, but the present report covers only A0 and B0 for the exhibition case.
+
+\subsection{Technical Stack}
+
+Table~\ref{tab:stack} summarizes the implementation. The system is a static React application with no backend service: camera frames, gaze samples, and responses stay in browser memory, and the researcher downloads JSON, JSONL, or CSV files. The offline optimizer is a Node CLI that starts Vite, renders candidates through a dedicated route, measures them with Playwright, and runs ONNX inference locally.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.16\linewidth}p{0.76\linewidth}@{}}
+\toprule
+Layer & Implementation \\
+\midrule
+User interface & React 19.2, TypeScript 5.9, Vite 7.2, React Router 7.9, Tailwind CSS 4.1 with CSS variables \\
+Gaze capture & WebEyeTrack/BlazeGaze at pinned commit \texttt{75fbd2f}, TensorFlow.js 4.22, MediaPipe Tasks Vision 0.10.18, ml-matrix 6.12; WebGazer 3.5.3 as a comparison engine \\
+Gaze analysis & Custom TypeScript for cleaning, AOI mapping, time-weighted heatmaps, imports, and exports \\
+Optimizer & Node CLI, Playwright 1.56 with desktop Chrome, ONNX Runtime 1.31.1, Foveacast MSI-Net 3-second FP16 model fine-tuned on UEyes \\
+Testing & Vitest 4.0, Testing Library, jsdom 27; Playwright end-to-end tests \\
+Runtime & Node 22.12+ or 24 LTS; browser-memory data; JSON/JSONL/CSV downloads \\
+\bottomrule
+\end{tabular}
+\caption{Implementation stack. The optimizer is offline; the web application has no backend service and uploads no gaze or video data.}
+\label{tab:stack}
+\end{table}
 
 \section{Experimental Design}
 
