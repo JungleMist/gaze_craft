@@ -17,6 +17,8 @@ npm run dev
 
 打开 [本地主持台](http://localhost:5173/experiment)。预览 [展览购票](http://localhost:5173/pages/exhibition)、[社区诊所导览](http://localhost:5173/pages/clinic)、[快递自提](http://localhost:5173/pages/pickup)。只由主持人预检网页；记录三名成员是否参与制作、是否提前看过页面或答案。
 
+新版三个案例增加了与目标相近的票价、窗口、时间或柜区信息。每个信息条目有独立的注意区域标识，可按题检查视线是否落在相近条目。新版的问题、文案和答案在 A、B、C 间固定。已有旧版会话的团队保留原清单和对应源码，在新版主持台建立新清单，从 A0 开始采集。
+
 在忽略目录内建立本批次的文件夹，固定本次源码提交、显示器、视口、浏览器缩放、眼动引擎、光照、座位距离与休息安排。推荐 1366 × 768 CSS 像素、100% 缩放、WebEyeTrack。将提交 ID、设备设置、异常和两次操作间隔写入本地实验记录。模型命令校验锁定的 v0.2.0 3 秒 FP16 文件，摘要为 `842a23f97908d146b8749e05f6b220bdb495eae76c75cc7252550825585ef76e`。[上游发布说明](https://github.com/khawkins98/foveacast-training/releases/tag/v0.2.0)
 
 ```sh

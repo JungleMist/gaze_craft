@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { captureConfig } from '../configs/capture';
+import { pages } from '../configs/pages';
 import { activeDuration, classifyGaze, evaluateValidation, isCorrect, toDocumentPoint, validationPoint, validRatio } from '../frontend/data/metrics';
 import { serializeSession } from '../frontend/data/export';
-import type { GazeSample, SessionRecord } from '../frontend/data/types';
+import { caseIds, type GazeSample, type SessionRecord } from '../frontend/data/types';
 import { analysisFixture } from './analysisFixture';
 const sample = (x: number, y: number): GazeSample => ({ ...classifyGaze({ x, y }, 1366, 768), phase: 'validation', task_id: null, attempt_id: null, t_ms: 12, engine_elapsed_ms: 1, scroll_x: 0, scroll_y: 20, validation_point: 0 });
 describe('gaze quality and coordinates', () => {
@@ -33,6 +34,16 @@ describe('task semantics and exports', () => {
     expect(isCorrect('教学楼 B302', ['教学楼B302'])).toBe(true);
     expect(isCorrect('B303', ['教学楼B302'])).toBe(false);
     expect(activeDuration(1000, 5000, 1500)).toBe(2500);
+  });
+  it('accepts the displayed target value and rejects the other facts in each internal case', () => {
+    for (const id of caseIds) {
+      const { facts, tasks } = pages[id];
+      for (const task of tasks) {
+        for (const fact of facts) {
+          expect(isCorrect(fact.value, task.acceptedAnswers), `${id} / ${task.id} / ${fact.id}`).toBe(fact.id === task.targetAoi);
+        }
+      }
+    }
   });
   it('exports full metadata, attempt quality, failed tasks, and CSV provenance', () => {
     const session = { ...analysisFixture(), schema_version: '1.0', source: 'test-double', session_id: 'session', participant_id: 'anon', cohort: 'development', page_id: 'event', version: 'A', viewport: [1366, 768],

@@ -6,8 +6,8 @@ import './serviceCases.css';
 
 const content = {
   exhibition: { name: '序列美术馆', section: '参观动线', rows: [['01', '纸上实验室', '从单色木刻开始参观'], ['02', '叠印长廊', '穿过连廊进入套色展厅'], ['03', '出版物阅览室', '出口处可翻阅展览图录']], facts: '票务与开放时间', action: '收藏参观信息' },
-  clinic: { name: '河岸社区服务', section: '楼内服务索引', rows: [['1F', '入口与无障碍设施', '南门设有电梯和轮椅通道'], ['2F', '访客服务窗口', '沿中庭标识前往服务区'], ['3F', '社区活动室', '讲座请从东侧走廊进入']], facts: '登记须知', action: '收藏到访指引' },
-  pickup: { name: '北站物流服务', section: '到站取件流程', rows: [['01', '准备取件通知', '打开通知，核对站点名称'], ['02', '前往对应柜区', '按包裹尺寸确认取件区域'], ['03', '核验离站', '核对包裹标签后由出口离开']], facts: '取件与保管', action: '收藏取件规则' },
+  clinic: { name: '河岸社区服务', section: '到访流程', rows: [['01', '确认办理事项', '沿入口标识进入大厅'], ['02', '前往相应窗口', '携带预约凭证，按窗口叫号办理'], ['03', '办结后离开', '大厅设有电梯和无障碍通道']], facts: '服务窗口与时间', action: '收藏到访指引' },
+  pickup: { name: '北站物流服务', section: '到站取件流程', rows: [['01', '准备取件通知', '打开通知，核对站点名称'], ['02', '前往对应柜区', '按通知注明的类别确认取件区域'], ['03', '核验离站', '核对包裹标签后由出口离开']], facts: '取件与保管', action: '收藏取件规则' },
 };
 
 export function ServiceCase({ id, layout, studyMode, version }: { id: CaseId; layout: LayoutTokens; studyMode: boolean; version: string }) {

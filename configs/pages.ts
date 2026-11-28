@@ -33,43 +33,37 @@ export const pages: Record<PageId, PageDefinition> = {
     name: '展览购票',
     eyebrow: 'SPECTRUM / PRINT EXHIBITION',
     title: '印色之间',
-    description: '版画与套色作品展，周末延长开放。参观前可在票务栏核对入场时段与票价。',
+    description: '版画与套色作品展。展览分工作日与周末开放，可单独购票参观或另购导览。',
     facts: [
-      {
-        id: 'last_entry',
-        label: '周末最晚入场',
-        value: '18:30'
-      },
-      {
-        id: 'student_fare',
-        label: '学生票',
-        value: '28 元'
-      },
-      {
-        id: 'service_info',
-        label: '展厅',
-        value: '东馆二层'
-      }
+      { id: 'adult_fare', label: '成人门票', value: '68 元' },
+      { id: 'student_fare', label: '学生门票', value: '36 元' },
+      { id: 'tour_surcharge', label: '导览加购', value: '20 元' },
+      { id: 'weekday_last_entry', label: '工作日停止检票', value: '17:20' },
+      { id: 'weekend_close', label: '周末闭馆', value: '19:00' },
+      { id: 'last_entry', label: '周末停止检票', value: '18:10' },
+      { id: 'service_info', label: '展厅', value: '东馆二层' }
     ],
     tasks: [
       {
         id: 'find_last_entry',
-        prompt: '周末最晚几点可以入场？',
+        prompt: '你打算周六傍晚去看展，最晚几点还能检票进馆？',
         targetAoi: 'last_entry',
         acceptedAnswers: [
-          '18:30',
-          '18点30分',
-          '下午6点半'
+          '18:10',
+          '18点10分',
+          '傍晚6点10分',
+          '下午6点10分',
+          '下午6:10'
         ]
       },
       {
         id: 'find_student_fare',
-        prompt: '学生票的价格是多少元？',
+        prompt: '你持有效学生证，只买一张入场门票，需要付多少元？',
         targetAoi: 'student_fare',
         acceptedAnswers: [
-          '28',
-          '28元',
-          '人民币28元'
+          '36',
+          '36元',
+          '人民币36元'
         ]
       }
     ],
@@ -85,45 +79,40 @@ export const pages: Record<PageId, PageDefinition> = {
     name: '社区诊所导览',
     eyebrow: 'RIVERSIDE / VISITOR DIRECTORY',
     title: '河岸社区诊所',
-    description: '访客请先完成登记，再按楼层指引前往服务窗口。各窗口依当日开放时间办理。',
+    description: '初次来访和复诊分别在不同窗口办理。请按到访日期确认登记时间与服务楼层。',
     facts: [
-      {
-        id: 'registration_floor',
-        label: '登记服务台楼层',
-        value: '二楼'
-      },
-      {
-        id: 'sat_close',
-        label: '周六登记截止',
-        value: '11:45'
-      },
-      {
-        id: 'service_info',
-        label: '入口',
-        value: '南门'
-      }
+      { id: 'followup_floor', label: '复诊报到窗口', value: '一楼' },
+      { id: 'billing_floor', label: '缴费窗口', value: '二楼' },
+      { id: 'registration_floor', label: '首次登记窗口', value: '三楼' },
+      { id: 'sat_close', label: '周六停止登记', value: '11:20' },
+      { id: 'sat_building_close', label: '周六楼门关闭', value: '12:00' },
+      { id: 'weekday_registration_cutoff', label: '工作日停止登记', value: '16:40' },
+      { id: 'service_info', label: '入口', value: '南门' }
     ],
     tasks: [
       {
         id: 'find_registration_floor',
-        prompt: '登记服务台位于几楼？',
+        prompt: '你第一次来这家诊所，想先办登记。应该去几楼？',
         targetAoi: 'registration_floor',
         acceptedAnswers: [
-          '二楼',
-          '二层',
-          '2楼',
-          '2层',
-          '2F'
+          '三楼',
+          '三层',
+          '3楼',
+          '3层',
+          '3F',
+          '3',
+          '三'
         ]
       },
       {
         id: 'find_sat_close',
-        prompt: '周六几点截止登记？',
+        prompt: '你计划周六上午来办登记，最晚几点要到登记窗口？',
         targetAoi: 'sat_close',
         acceptedAnswers: [
-          '11:45',
-          '11点45分',
-          '上午11:45'
+          '11:20',
+          '11点20分',
+          '上午11:20',
+          '上午11点20分'
         ]
       }
     ],
@@ -139,44 +128,36 @@ export const pages: Record<PageId, PageDefinition> = {
     name: '快递自提',
     eyebrow: 'PARCEL DEPOT / COLLECTION',
     title: '北站自提点',
-    description: '凭取件通知到站，确认柜区后领取包裹。不同尺寸的包裹分区存放。',
+    description: '取件通知会注明包裹类别。各类包裹有指定柜区和保管期限，请按通知核对。',
     facts: [
-      {
-        id: 'bulky_zone',
-        label: '大件取件柜区',
-        value: 'D 区'
-      },
-      {
-        id: 'storage',
-        label: '免费保管时长',
-        value: '48 小时'
-      },
-      {
-        id: 'service_info',
-        label: '服务时间',
-        value: '每日 08:00 至 20:00'
-      }
+      { id: 'standard_zone', label: '小件柜区', value: 'B 区' },
+      { id: 'bulky_zone', label: '大件柜区', value: 'E 区' },
+      { id: 'chilled_zone', label: '冷藏柜区', value: 'C 区' },
+      { id: 'chilled_storage', label: '冷藏件免费保管', value: '24 小时' },
+      { id: 'storage', label: '常温件免费保管', value: '72 小时' },
+      { id: 'return_after', label: '常温件超期退回', value: '120 小时后' },
+      { id: 'service_info', label: '服务时间', value: '每日 08:00 至 20:00' }
     ],
     tasks: [
       {
         id: 'find_bulky_zone',
-        prompt: '大件包裹在哪个柜区领取？',
+        prompt: '你到站取件，通知上的包裹类别标为「大件」。你应前往哪个柜区？',
         targetAoi: 'bulky_zone',
         acceptedAnswers: [
-          'D区',
-          'D',
-          'D柜区'
+          'E区',
+          'E',
+          'E柜区'
         ]
       },
       {
         id: 'find_storage',
-        prompt: '包裹可免费保管多长时间？',
+        prompt: '你的包裹标为「常温件」，暂时不能到站领取。从入站起可以免费放多久？',
         targetAoi: 'storage',
         acceptedAnswers: [
-          '48小时',
-          '48h',
-          '两天',
-          '2天'
+          '72小时',
+          '72h',
+          '三天',
+          '3天'
         ]
       }
     ],

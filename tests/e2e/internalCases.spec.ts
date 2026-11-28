@@ -8,10 +8,14 @@ for (const width of [390,768,1366]) {
     for (const id of caseIds) {
       await page.goto('/pages/'+id);
       const stimulus = page.locator('[data-stimulus]');
-      for (const t of pages[id].tasks) {
-        const box = await stimulus.locator(`[data-attention-id="${t.targetAoi}"]`).boundingBox();
+      for (const fact of pages[id].facts) {
+        const area = stimulus.locator(`[data-attention-id="${fact.id}"]`);
+        await expect(area.getByText(fact.label, { exact: true })).toBeVisible();
+        await expect(area.getByText(fact.value, { exact: true })).toBeVisible();
+        const box = await area.boundingBox();
         expect(box).not.toBeNull();
         expect(box!.width).toBeGreaterThan(0);
+        expect(box!.height).toBeGreaterThan(0);
         expect(box!.x).toBeGreaterThanOrEqual(0);
         expect(box!.x+box!.width).toBeLessThanOrEqual(width);
       }
