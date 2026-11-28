@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { pages } from '../../configs/pages';
 import { caseIds, type SessionRecord } from '../../frontend/data/types';
 import { parseSessionJson } from '../../frontend/data/import';
-import { analyzeSession } from '../../frontend/data/analysis';
+import { analyzeSession, casePagePath } from '../../frontend/data/analysis';
 import { addSession, members, readManifest, sameLayout, versions } from '../../frontend/experiment/protocol';
 import { baseLayout } from '../../frontend/data/layout';
 import { sha256 } from '../../frontend/optimizer/bundle';
@@ -36,7 +36,7 @@ export async function report(file?: string, codedFile?: string) {
     const eligible = a.quality.reasons.every(r => m.test_only && r === 'test-only');
     return { session:s.session_id, member:s.participant_id, page:s.page_id, round:s.round, version:s.version, task:a.task.task_id, attempt:a.task.attempt_id, order:a.task.order,
       correct:a.task.correct, end:a.task.end_reason, ms:a.task.completion_time_ms, quality:a.quality.reasons, error_px:a.quality.validation?.error_px ?? null,
-      coverage:a.quality.time_coverage, eligible, hit_ms:eligible ? metric?.first_hit_ms ?? null : null, share_3s:eligible ? metric?.first_3s.share ?? null : null };
+      coverage:a.quality.time_coverage, case_page_path:casePagePath(a), eligible, hit_ms:eligible ? metric?.first_hit_ms ?? null : null, share_3s:eligible ? metric?.first_3s.share ?? null : null };
   }));
   const rows = caseIds.flatMap(page => members.flatMap(member => versions.flatMap(version => pages[page].tasks.map(task => {
     const a = attempts.filter(a => a.page === page && a.member === member && a.version === version && a.round === 'retest' && a.task === task.id);

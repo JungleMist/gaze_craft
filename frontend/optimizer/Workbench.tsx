@@ -4,6 +4,7 @@ import { pages } from '../../configs/pages';
 import { layoutKeys } from '../data/layout';
 import { downloadBlob } from '../data/export';
 import { heatColor } from '../data/heatmap';
+import { isCase } from '../experiment/protocol';
 import { frozenFilename, parseBundle } from './bundle';
 import { review } from './controller';
 import { renderPath } from './renderPath';
@@ -68,6 +69,7 @@ function Review({ bundle }: { bundle: CandidateBundle }) {
         <div><dt>预测来源</dt><dd>{baseline ? '启发式基线' : `${bundle.saliency.name} ${bundle.saliency.variant}`}</dd></div>
       </dl>
       <p><span className="prediction-label">{bundle.labels.predicted}</span> {baseline ? '当前为无模型启发式（对比度 + 中心偏置），仅用于流程检查。' : `模型 SHA-256 ${bundle.saliency.sha256?.slice(0, 12)}…；${bundle.saliency.license}。`} 长页面按 4:3 分块预测后羽化合并，并乘以纵深先验。</p>
+      {isCase(bundle.page_id) && <p className="small muted">候选图和评分对应业务信息页。真人任务从案例首页开始，导航时间计入任务耗时。</p>}
       {bundle.inputs.excluded.length > 0 && <details><summary>被排除的尝试（{bundle.inputs.excluded.length}）</summary><ul>{bundle.inputs.excluded.map(e => <li key={`${e.session_id}-${e.attempt_id}`}><code>{e.session_id} / {e.task_id}</code>：{e.reasons.join('、')}</li>)}</ul></details>}
     </section>
     {bundle.ready_to_freeze === false && <p role="alert">请补齐三名成员的两项任务记录后重新运行优化器，当前候选可预览。</p>}

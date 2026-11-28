@@ -1,5 +1,6 @@
 import type { AttemptAnalysis, HeatmapGrid, SessionAnalysis } from './analysisTypes';
 import { heatColor } from './heatmap';
+import { casePageLabels } from './types';
 
 export const windowLabels = { all: '全程', '1s': '首 1 秒', '3s': '首 3 秒' };
 
@@ -14,7 +15,7 @@ export function drawHeatmap(canvas: HTMLCanvasElement, grid: HeatmapGrid, attemp
   context.fillStyle = '#183333'; context.font = 'bold 20px sans-serif';
   context.fillText(analysis.source === 'test-double' ? 'TEST ONLY · 测试凝视分布' : '采集凝视分布', 20, 30);
   context.font = '13px sans-serif';
-  context.fillText(`来源 ${analysis.source} · ${analysis.page_id} / ${analysis.version} · ${windowLabels[grid.window]}`, 20, 54);
+  context.fillText(`来源 ${analysis.source} · ${analysis.page_id} / ${analysis.version} · ${windowLabels[grid.window]}${grid.case_page ? ` · ${casePageLabels[grid.case_page]}` : ''}`, 20, 54);
   context.fillText(`会话 ${analysis.session_id}`, 20, 77, canvas.width - 40);
   context.fillText(`尝试 ${attempt.task.attempt_id} · ${attempt.task.task_id}`, 20, 99, canvas.width - 40);
   const snapshot = attempt.snapshots.find(s => s.raw_index === snapshotIndex)?.snapshot;

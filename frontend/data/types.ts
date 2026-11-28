@@ -1,5 +1,8 @@
 export const caseIds = ['exhibition', 'clinic', 'pickup'] as const;
 export type CaseId = typeof caseIds[number];
+export const casePageLabels = { overview: '案例首页', details: '业务信息', guide: '到访指引', policies: '规则与安排' } as const;
+export type CasePage = keyof typeof casePageLabels;
+export const isCasePage = (value: unknown): value is CasePage => typeof value === 'string' && Object.hasOwn(casePageLabels, value);
 export type PageId = 'event' | 'course' | CaseId;
 export type Version = 'A' | 'B' | 'C';
 export type Member = 'M1' | 'M2' | 'M3';
@@ -23,13 +26,13 @@ export interface GazeSample {
   validation_point: number | null;
   model_x?: number | null; model_y?: number | null; captured_at_ms?: number | null;
 }
-export interface AoiSnapshot { task_id: string; attempt_id: string; t_ms: number; scroll_x: number; scroll_y: number; viewport: [number, number]; elements: { id: string; x: number; y: number; width: number; height: number }[]; }
+export interface AoiSnapshot { task_id: string; attempt_id: string; t_ms: number; scroll_x: number; scroll_y: number; viewport: [number, number]; case_page?: CasePage; elements: { id: string; x: number; y: number; width: number; height: number }[]; }
 export interface TaskRecord {
   attempt_id: string; task_id: string; target_aoi: string; order: number; answer: string;
   viewport: [number, number]; dpr: number; started_at_ms: number; ended_at_ms: number; paused_ms: number; completion_time_ms: number;
   completed: boolean; correct: boolean; end_reason: 'submitted' | 'abandoned' | 'viewport-changed' | 'exited' | 'navigation';
 }
-export interface BehaviorEvent { type: 'click' | 'scroll' | 'visibility' | 'pause' | 'resume' | 'resize'; task_id: string | null; attempt_id: string | null; t_ms: number; detail: Record<string, string | number | boolean | null>; }
+export interface BehaviorEvent { type: 'click' | 'scroll' | 'visibility' | 'pause' | 'resume' | 'resize' | 'case-page'; task_id: string | null; attempt_id: string | null; t_ms: number; detail: Record<string, string | number | boolean | null>; }
 export interface ValidationPoint { x: number; y: number; sample_count: number; valid_count: number; error_px: number | null; }
 export interface ValidationResult { started_at_ms: number; ended_at_ms: number; error_px: number | null; valid_ratio: number; passed: boolean; points: ValidationPoint[]; }
 export interface FeedbackRecord { ease: number; clarity: number; distraction: number; satisfaction: number; text: string; }

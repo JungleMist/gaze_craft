@@ -1,4 +1,4 @@
-import type { AoiSnapshot, DataSource, DesignTokens, PageId, TaskRecord, SessionRecord, ValidationResult } from './types';
+import type { AoiSnapshot, CasePage, DataSource, DesignTokens, PageId, TaskRecord, SessionRecord, ValidationResult } from './types';
 
 export interface AnalysisConfig {
   method_version: 'gaze-time-v1';
@@ -86,6 +86,7 @@ export interface SessionAnalysis {
 }
 export interface HeatmapGrid {
   window: AnalysisWindow;
+  case_page?: CasePage;
   bounds: { width: number; height: number };
   columns: number;
   rows: number;

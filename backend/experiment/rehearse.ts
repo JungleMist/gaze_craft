@@ -43,8 +43,18 @@ async function collect(browser: Browser, url: string, out: string, m: Manifest, 
     await tab.getByRole('button',{name:'进入任务说明'}).click();
     for (let i=0; i<2; i++) {
       await tab.getByRole('button',{name:'开始任务',exact:true}).click();
-      assert.equal(await tab.locator('[data-stimulus]').getAttribute('data-version'),version);
-      assert.equal(await tab.locator('[data-stimulus]').evaluate(el => (el as HTMLElement).style.getPropertyValue('--page-title')), expected.tokens.titleSize + 'px');
+      const stimulus = tab.locator('[data-stimulus]');
+      assert.equal(await stimulus.getAttribute('data-version'),version);
+      assert.equal(await stimulus.getAttribute('data-case-page'), 'overview');
+      if (member === 'M1' && i === 0) {
+        await stimulus.locator('[data-case-link="guide"]').click();
+        await tab.clock.runFor(200);
+        await stimulus.locator('[data-attention-id="nav-overview"]').click();
+        await tab.clock.runFor(200);
+      }
+      await stimulus.locator('[data-case-link="details"]').click();
+      assert.equal(await stimulus.getAttribute('data-case-page'), 'details');
+      assert.equal(await stimulus.evaluate(el => (el as HTMLElement).style.getPropertyValue('--page-title')), expected.tokens.titleSize + 'px');
       await tab.clock.runFor(800);
       const prompt = await tab.locator('.task-bar strong').innerText();
       const task = pages[id].tasks.find(t => t.prompt === prompt)!;
@@ -59,6 +69,11 @@ async function collect(browser: Browser, url: string, out: string, m: Manifest, 
     const session = parseSessionJson(text);
     assert.equal(session.version_sha256,expected.version_sha256);
     assert.equal(session.tasks.length,2);
+    for (const task of session.tasks) {
+      const visits = session.events.filter(event => event.type === 'case-page' && event.attempt_id === task.attempt_id).map(event => event.detail.to);
+      assert.deepEqual(visits, member === 'M1' && task.order === 1 ? ['overview', 'guide', 'overview', 'details'] : ['overview', 'details']);
+      assert.ok(session.aoi_snapshots.some(snapshot => snapshot.attempt_id === task.attempt_id && snapshot.case_page === 'details' && snapshot.elements.some(element => element.id === task.target_aoi)));
+    }
     return await addSession(m,session,file,await sha256(text));
   } catch (error) {
     console.error('采集停止',tab.url(),(await tab.locator('body').innerText()).slice(-1200));

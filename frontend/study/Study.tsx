@@ -7,7 +7,7 @@ import { downloadSession } from '../data/export';
 import { captureAois } from '../data/aoi';
 import { selectedAssignment } from '../experiment/Host';
 import { isCase } from '../experiment/protocol';
-import type { PageId, FeedbackRecord } from '../data/types';
+import type { PageId, FeedbackRecord, CasePage } from '../data/types';
 import { Brand } from '../components/Brand';
 import { StimulusPage } from '../pages/StimulusPage';
 import { study } from './controller';
@@ -84,21 +84,33 @@ function Quality() {
 function TaskView({ pageId, paused, lost }: { pageId: PageId; paused: boolean; lost: boolean }) {
   const [answer, setAnswer] = useState('');
   const root = useRef<HTMLDivElement>(null);
+  const lastPage = useRef<CasePage | null>(null);
   const attemptId = study.currentAttemptId;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (paused || !root.current) return;
+    const element = root.current;
     let frame = 0;
-    const snapshot = () => { if (root.current && study.session) study.session.aoi_snapshots.push(captureAois(root.current, study.currentTask.id, attemptId, study.now())); };
+    const snapshot = () => {
+      if (!study.session || study.currentAttemptId !== attemptId) return;
+      const entry = captureAois(element, study.currentTask.id, attemptId, study.now());
+      study.session.aoi_snapshots.push(entry);
+      if (entry.case_page && entry.case_page !== lastPage.current) {
+        study.event('case-page', { from: lastPage.current, to: entry.case_page });
+        lastPage.current = entry.case_page;
+      }
+    };
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(snapshot); };
     const scroll = () => { study.event('scroll', { x: window.scrollX, y: window.scrollY }); schedule(); };
     const click = (event: MouseEvent) => {
       const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-attention-id]') : null;
       study.event('click', { x: event.clientX, y: event.clientY, aoi: target?.dataset.attentionId ?? null });
     };
-    const observer = new ResizeObserver(schedule); observer.observe(root.current);
-    window.addEventListener('scroll', scroll, { passive: true }); root.current.addEventListener('click', click);
-    const element = root.current; snapshot();
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); window.removeEventListener('scroll', scroll); element.removeEventListener('click', click); };
+    const size = new ResizeObserver(schedule); size.observe(element);
+    const navigation = new MutationObserver(() => { cancelAnimationFrame(frame); snapshot(); });
+    navigation.observe(element, { subtree: true, attributeFilter: ['data-case-page'] });
+    window.addEventListener('scroll', scroll, { passive: true }); element.addEventListener('click', click);
+    snapshot();
+    return () => { cancelAnimationFrame(frame); navigation.disconnect(); size.disconnect(); window.removeEventListener('scroll', scroll); element.removeEventListener('click', click); };
   }, [attemptId, paused]);
   return <div className={paused ? 'paused-task' : ''} aria-hidden={paused || undefined} inert={paused}>
     <main><div className="task-bar"><div><span className="eyebrow">TASK {study.getSnapshot().taskIndex + 1} / 2</span><strong>{study.currentTask.prompt}</strong><span role="status" className={lost ? 'tracking-warning' : 'small muted'}>{lost ? '跟踪暂时丢失，请正对摄像头；无效数据会保留标记。' : '正在采集 · 不限时'}</span></div><form className="answer-form" onSubmit={e => { e.preventDefault(); if (answer.trim()) { study.finishTask(answer); setAnswer(''); } }}><label htmlFor="task-answer">你的答案</label><div className="answer-row"><input id="task-answer" name="answer" required value={answer} onChange={e => setAnswer(e.target.value)} autoComplete="off"/><button className="button" type="submit">提交答案</button></div><button className="text-link small" type="button" onClick={() => { study.finishTask(answer, 'abandoned'); setAnswer(''); }}>放弃这项任务</button></form></div><div className="shell task-stimulus" ref={root}><StimulusPage pageId={pageId} studyMode tokens={study.assignment?.tokens} versionLabel={study.session?.version}/></div></main>

@@ -1,6 +1,6 @@
 import { analysisConfig } from '../../configs/analysis';
 import type { AnalysisConfig, AoiMetrics, AttemptAnalysis, CleaningReason, GazeInterval, SessionAnalysis, TimeRange, WindowMetric } from './analysisTypes';
-import type { AoiSnapshot, SessionRecord, TaskRecord } from './types';
+import type { AoiSnapshot, CasePage, SessionRecord, TaskRecord } from './types';
 
 const finite = Number.isFinite;
 const sumDuration = (ranges: TimeRange[]): number => ranges.reduce((sum, r) => sum + r.end_ms - r.start_ms, 0);
@@ -112,9 +112,12 @@ export function analyzeAttempt(session: SessionRecord, task: TaskRecord, config:
       const cuts = [a.t_ms];
       for (let s = nextSnapshot; s < timeline.length && timeline[s].snapshot.t_ms < b.t_ms; s++) cuts.push(timeline[s].snapshot.t_ms);
       cuts.push(b.t_ms);
+      const initialPage = timeline[nextSnapshot - 1]?.snapshot.case_page;
       for (let j = 0; j + 1 < cuts.length; j++) {
         if (cuts[j + 1] <= cuts[j]) continue;
         const candidate = timeline[afterSnapshot(timeline, cuts[j]) - 1];
+        // A gaze point from the previous page cannot support time on the next page.
+        if (candidate?.snapshot.case_page && candidate.snapshot.case_page !== initialPage) break;
         const latest = candidate?.usable ? candidate : undefined;
         const x = a.x! + a.scroll_x; const y = a.y! + a.scroll_y;
         intervals.push({ raw_index, next_raw_index: nextIndex, start_ms: cuts[j], end_ms: cuts[j + 1], active_start_ms: activeBefore + cuts[j] - range.start_ms,
@@ -135,7 +138,7 @@ export function analyzeAttempt(session: SessionRecord, task: TaskRecord, config:
   if (coverage === null || coverage < config.min_time_coverage) reasons.push('low-time-coverage');
   if (!snapshots.length || unmapped > 0) reasons.push('missing-aoi-snapshot');
   const usedSnapshots = new Set(intervals.flatMap(i => i.snapshot_index === null ? [] : [i.snapshot_index]));
-  if (snapshots.some(s => usedSnapshots.has(s.raw_index) && !s.snapshot.elements.some(e => e.id === task.target_aoi && e.width > 0 && e.height > 0))) reasons.push('missing-target-aoi');
+  if (snapshots.some(s => usedSnapshots.has(s.raw_index) && (!s.snapshot.case_page || s.snapshot.case_page === 'details') && !s.snapshot.elements.some(e => e.id === task.target_aoi && e.width > 0 && e.height > 0))) reasons.push('missing-target-aoi');
   const ids = [...new Set([task.target_aoi, ...snapshots.flatMap(s => s.snapshot.elements.map(e => e.id))])].sort();
   const metrics: AoiMetrics[] = ids.map(id => {
     const hits = intervals.filter(i => i.aoi_id === id);
@@ -153,6 +156,14 @@ export function analyzeAttempt(session: SessionRecord, task: TaskRecord, config:
       temporal_available: active !== null, active_duration_ms: duration, observed_ms: observed, time_coverage: coverage,
       unobserved_ms: duration === null ? null : Math.max(0, duration - observed), long_gap_ms: longGap, unmapped_ms: unmapped, unassigned_ms: unassigned,
       validation: validation ? structuredClone(validation) : null, eligible_for_comparison: reasons.length === 0, reasons } };
+}
+
+export function casePagePath(attempt: AttemptAnalysis): CasePage[] {
+  const path: CasePage[] = [];
+  for (const { snapshot } of attempt.snapshots) {
+    if (snapshot.case_page && snapshot.case_page !== path.at(-1)) path.push(snapshot.case_page);
+  }
+  return path;
 }
 
 export function analyzeSession(session: SessionRecord, config: AnalysisConfig = analysisConfig): SessionAnalysis {

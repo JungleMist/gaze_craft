@@ -8,6 +8,19 @@ for (const width of [390,768,1366]) {
     for (const id of caseIds) {
       await page.goto('/pages/'+id);
       const stimulus = page.locator('[data-stimulus]');
+      await expect(stimulus).toHaveAttribute('data-case-page', 'overview');
+      await expect(stimulus.locator('[data-case-link]')).toHaveCount(3);
+      await expect(stimulus.locator(`[data-attention-id="${pages[id].tasks[0].targetAoi}"]`)).toHaveCount(0);
+      await stimulus.locator('[data-case-link="policies"]').focus();
+      await page.keyboard.press('Enter');
+      await expect(stimulus).toHaveAttribute('data-case-page', 'policies');
+      await expect(stimulus.getByRole('heading', { level: 1 })).toBeFocused();
+      await expect(stimulus.locator(`[data-attention-id="${pages[id].tasks[0].targetAoi}"]`)).toHaveCount(0);
+      await stimulus.locator('[data-attention-id="nav-overview"]').click();
+      await expect(stimulus).toHaveAttribute('data-case-page', 'overview');
+      await stimulus.locator('[data-case-link="details"]').click();
+      await expect(stimulus).toHaveAttribute('data-case-page', 'details');
+      await expect(page).toHaveURL(`/pages/${id}`);
       for (const fact of pages[id].facts) {
         const area = stimulus.locator(`[data-attention-id="${fact.id}"]`);
         await expect(area.getByText(fact.label, { exact: true })).toBeVisible();
@@ -20,9 +33,9 @@ for (const width of [390,768,1366]) {
         expect(box!.x+box!.width).toBeLessThanOrEqual(width);
       }
       await expect(stimulus).toHaveAttribute('data-version','A');
-      await stimulus.getByRole('button').focus();
+      await stimulus.locator('[data-attention-id="cta"]').focus();
       await page.keyboard.press('Enter');
-      await expect(stimulus.getByRole('button')).toHaveAttribute('aria-pressed','true');
+      await expect(stimulus.locator('[data-attention-id="cta"]')).toHaveAttribute('aria-pressed','true');
       await page.screenshot({path:`test-results/screenshots/${id}-A-${width}.png`,fullPage:true});
     }
     await page.goto('/experiment');

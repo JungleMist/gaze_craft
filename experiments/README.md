@@ -1,5 +1,7 @@
 ## 内部 A/B/C 数据契约
 
+嵌套案例的 `aoi_snapshots` 带可选 `case_page`，取值为 `overview`、`guide`、`policies` 或 `details`；`case-page` 事件记录切换的 `from` 和 `to`。AOI 按当时页面映射，切换边界后等待该页的新样本；目标只应出现在 `details`。分析 JSON 按栏目导出独立热图，`grid.case_page` 标识栏目；实验报告 JSON 在每次尝试中记录 `case_page_path`。未带该字段的旧会话沿用单页分析。
+
 内部主持台使用会话 1.1。新增 round（A0、B0、retest）、version_sha256、完整布局 token 与 task_order。复测 cohort 为 internal-retest。M1–M3 是跨轮固定匿名代号。清单记录会话文件名、SHA-256、状态和冻结证据；原始 JSON 与清单一同保存。冻结后的复测输入会被优化器拒绝。TEST ONLY 单独建清单。源码版本和排程见[中文实验手册](../docs/Internal_ABC_Experiment.md)。
 
 下文的 1.0 字段与 A 版例子描述历史开发数据。两轮搜索分别以 A 和冻结 B 为基线；每轮按成员和任务选取最早可用的眼动尝试，任务正确率另按最早提交或放弃计算。模型默认加载已校验的 Foveacast 3s；显式 --heuristic 使用基线。

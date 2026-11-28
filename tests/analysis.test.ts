@@ -68,6 +68,21 @@ describe('time-weighted gaze cleaning', () => {
 });
 
 describe('historical semantic AOIs', () => {
+  it('separates nested page geometry and skips time carried across a page change', () => {
+    const s = analysisFixture();
+    const details = { ...s.aoi_snapshots[0], t_ms: 550, case_page: 'details' as const };
+    s.aoi_snapshots[0] = { ...s.aoi_snapshots[0], case_page: 'overview', elements: [{ ...details.elements[1], id: 'nav-details' }] };
+    s.aoi_snapshots.push(details);
+    const result = analyzeSession(s);
+    const a = result.attempts[0];
+    expect(a.quality.reasons).toEqual(['test-only']);
+    expect(a.aoi_metrics.find(m => m.is_target)).toMatchObject({ first_hit_ms: 500, dwell_ms: 500 });
+    expect(a.intervals.find(i => i.start_ms === 550)).toBeUndefined();
+    const heatmaps = JSON.parse(serializeAnalysis(result, 'json')).heatmaps;
+    expect(heatmaps.map(({ grid }: { grid: { case_page: string; total_weight_ms: number } }) => [grid.case_page, grid.total_weight_ms])).toEqual([['overview', 450], ['details', 500]]);
+    details.elements = details.elements.filter(e => e.id !== a.task.target_aoi);
+    expect(analyzeSession(s).attempts[0].quality.reasons).toContain('missing-target-aoi');
+  });
   it('aligns sample and snapshot scroll separately without DPR multiplication', () => {
     const s = analysisFixture();
     s.samples = [taskSample(100, { y: 20, scroll_y: 100 }), taskSample(200, { y: 20, scroll_y: 100 })];

@@ -27,6 +27,6 @@ export function RenderRoute() {
   return <div className="study-shell render-frame" data-render-frame>
     <header className="study-header" inert><Brand/><span>{page.name}</span><span className="button secondary compact">退出采集</span></header>
     <main id="main-content"><div className="task-bar" inert><div><span className="eyebrow">TASK 1 / 2</span><strong>{task.prompt}</strong><span className="small muted">正在采集 · 不限时</span></div><div className="answer-form"><label>你的答案</label><div className="answer-row"><input readOnly value="" aria-label="你的答案"/><button className="button">提交答案</button></div><button className="text-link small" type="button">放弃这项任务</button></div></div>
-      <div className="shell task-stimulus"><StimulusPage pageId={pageId} studyMode tokens={parsed.tokens} versionLabel={version}/></div></main>
+      <div className="shell task-stimulus"><StimulusPage key={pageId} pageId={pageId} studyMode measurement tokens={parsed.tokens} versionLabel={version}/></div></main>
   </div>;
 }

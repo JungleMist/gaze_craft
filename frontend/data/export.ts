@@ -1,5 +1,5 @@
 import { validRatio } from './metrics';
-import { analyzeSession } from './analysis';
+import { analyzeSession, casePagePath } from './analysis';
 import { generateHeatmap } from './heatmap';
 import type { SessionAnalysis } from './analysisTypes';
 import type { SessionRecord } from './types';
@@ -42,7 +42,10 @@ export function downloadBlob(blob: Blob, filename: string): void {
 }
 
 export function serializeAnalysis(analysis: SessionAnalysis, format: 'json' | 'csv'): string {
-  if (format === 'json') return JSON.stringify({ ...analysis, heatmaps: analysis.attempts.map(attempt => ({ attempt_id: attempt.task.attempt_id, grid: generateHeatmap(attempt, 'all', analysis.config) })) }, null, 2);
+  if (format === 'json') return JSON.stringify({ ...analysis, heatmaps: analysis.attempts.flatMap(attempt => {
+    const pages = [...new Set(casePagePath(attempt))];
+    return (pages.length ? pages : [undefined]).map(page => ({ attempt_id: attempt.task.attempt_id, grid: generateHeatmap(attempt, 'all', analysis.config, page) }));
+  }) }, null, 2);
   const columns = ['source', 'session_id', 'participant_id', 'cohort', 'page_id', 'version', 'analysis_schema_version', 'method_version', 'analysis_config', 'attempt_id', 'task_id', 'completed', 'correct', 'end_reason', 'calibration_error_px', 'eligible_for_comparison', 'quality_reasons', 'raw_valid_ratio', 'cleaned_valid_ratio', 'time_coverage', 'observed_ms', 'unobserved_ms', 'long_gap_ms', 'unmapped_ms', 'unassigned_ms', 'aoi_id', 'is_target', 'first_hit_ms', 'dwell_ms', 'share', 'first_1s_duration_ms', 'first_1s_share', 'first_1s_coverage', 'first_3s_duration_ms', 'first_3s_share', 'first_3s_coverage'];
   const rows = analysis.attempts.flatMap(attempt => attempt.aoi_metrics.map(aoi => {
     const record: Record<string, unknown> = { ...analysis, ...attempt.task, ...attempt.quality, ...aoi, method_version: analysis.config.method_version, analysis_config: JSON.stringify(analysis.config),

@@ -2,7 +2,7 @@ import { isPageId, pages } from '../../configs/pages';
 import { optimizerConfig } from '../../configs/optimizer';
 import { parseLayoutTokens } from './layout';
 import { isCase, validHash, members } from '../experiment/protocol';
-import type { Member, SessionRecord } from './types';
+import { isCasePage, type Member, type SessionRecord } from './types';
 
 type Obj = Record<string, unknown>;
 const object = (value: unknown): value is Obj => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -47,8 +47,8 @@ export function parseSessionJson(contents: string): SessionRecord {
   if (tasks.size !== input.tasks.length) return fail('任务 attempt_id 重复，无法可靠关联样本。');
   const associated = (value: Obj): boolean => text(value.attempt_id) && text(value.task_id) && tasks.has(value.attempt_id) && tasks.get(value.attempt_id) === value.task_id;
   if (!arrayOf(input.samples, s => oneOf(s.phase, ['calibration', 'validation', 'task']) && number(s.t_ms) && nullableNumber(s.engine_elapsed_ms) && nullableNumber(s.x) && nullableNumber(s.y) && ['model_x', 'model_y', 'captured_at_ms'].every(key => s[key] === undefined || nullableNumber(s[key])) && number(s.scroll_x) && number(s.scroll_y) && boolean(s.valid) && oneOf(s.invalid_reason, [null, 'tracking-lost', 'non-finite', 'out-of-bounds']) && nullableNumber(s.validation_point) && (s.phase === 'task' ? associated(s) : s.task_id === null && s.attempt_id === null))) return fail('眼动样本结构或任务关联无效；请导出已结束任务的完整 JSON。');
-  if (!arrayOf(input.aoi_snapshots, s => associated(s) && number(s.t_ms) && boundedCoordinate(s.scroll_x) && boundedCoordinate(s.scroll_y) && viewport(s.viewport) && arrayOf(s.elements, e => text(e.id) && !!e.id && [e.x, e.y, e.width, e.height].every(boundedCoordinate) && (e.width as number) >= 0 && (e.height as number) >= 0))) return fail('AOI 快照结构或任务关联无效。');
-  if (!arrayOf(input.events, e => oneOf(e.type, ['click', 'scroll', 'visibility', 'pause', 'resume', 'resize']) && number(e.t_ms) && nullableText(e.task_id) && nullableText(e.attempt_id) && (e.attempt_id === null ? e.task_id === null : associated(e)) && object(e.detail) && Object.values(e.detail).every(v => v === null || text(v) || number(v) || boolean(v)))) return fail('行为事件结构或任务关联无效。');
+  if (!arrayOf(input.aoi_snapshots, s => associated(s) && number(s.t_ms) && boundedCoordinate(s.scroll_x) && boundedCoordinate(s.scroll_y) && viewport(s.viewport) && (s.case_page === undefined || (internal && isCasePage(s.case_page))) && arrayOf(s.elements, e => text(e.id) && !!e.id && [e.x, e.y, e.width, e.height].every(boundedCoordinate) && (e.width as number) >= 0 && (e.height as number) >= 0))) return fail('AOI 快照结构或任务关联无效。');
+  if (!arrayOf(input.events, e => oneOf(e.type, ['click', 'scroll', 'visibility', 'pause', 'resume', 'resize', 'case-page']) && number(e.t_ms) && nullableText(e.task_id) && nullableText(e.attempt_id) && (e.attempt_id === null ? e.task_id === null : associated(e)) && object(e.detail) && (e.type === 'case-page' ? internal && associated(e) && (e.detail.from === null || isCasePage(e.detail.from)) && isCasePage(e.detail.to) : Object.values(e.detail).every(v => v === null || text(v) || number(v) || boolean(v))))) return fail('行为事件结构或任务关联无效。');
   if (!arrayOf(input.validations, v => number(v.started_at_ms) && number(v.ended_at_ms) && nullableNumber(v.error_px) && number(v.valid_ratio) && v.valid_ratio >= 0 && v.valid_ratio <= 1 && boolean(v.passed) && arrayOf(v.points, p => [p.x, p.y, p.sample_count, p.valid_count].every(number) && nullableNumber(p.error_px)))) return fail('独立验证记录不完整。');
   if (input.feedback !== null && (!object(input.feedback) || !['ease', 'clarity', 'distraction', 'satisfaction'].every(key => number((input.feedback as Obj)[key]) && ((input.feedback as Obj)[key] as number) >= 1 && ((input.feedback as Obj)[key] as number) <= 7) || !text(input.feedback.text))) return fail('问卷记录无效。');
   // Project only declared fields. Imported engine payloads/unknown fields never enter exports.
@@ -60,8 +60,8 @@ export function parseSessionJson(contents: string): SessionRecord {
   result.capture_config = project(config, ['calibrationClicks', 'validationDurationMs', 'validationSettleMs', 'maxErrorPx', 'minValidRatio', 'minValidationSamplesPerPoint']);
   result.tasks = input.tasks.map(t => project(t, ['attempt_id', 'task_id', 'target_aoi', 'order', 'answer', 'viewport', 'dpr', 'started_at_ms', 'ended_at_ms', 'paused_ms', 'completion_time_ms', 'completed', 'correct', 'end_reason']));
   result.samples = input.samples.map(s => project(s, ['phase', 'task_id', 'attempt_id', 't_ms', 'engine_elapsed_ms', 'x', 'y', 'scroll_x', 'scroll_y', 'valid', 'invalid_reason', 'validation_point', ...['model_x', 'model_y', 'captured_at_ms'].filter(key => key in s)]));
-  result.events = input.events.map(e => project(e, ['type', 'task_id', 'attempt_id', 't_ms', 'detail']));
-  result.aoi_snapshots = input.aoi_snapshots.map(s => ({ ...project(s, ['task_id', 'attempt_id', 't_ms', 'scroll_x', 'scroll_y', 'viewport']), elements: (s.elements as Obj[]).map(e => project(e, ['id', 'x', 'y', 'width', 'height'])) }));
+  result.events = input.events.map(e => ({ ...project(e, ['type', 'task_id', 'attempt_id', 't_ms', 'detail']), ...(e.type === 'case-page' ? { detail: project(e.detail as Obj, ['from', 'to']) } : {}) }));
+  result.aoi_snapshots = input.aoi_snapshots.map(s => ({ ...project(s, ['task_id', 'attempt_id', 't_ms', 'scroll_x', 'scroll_y', 'viewport']), ...(s.case_page !== undefined ? { case_page: s.case_page } : {}), elements: (s.elements as Obj[]).map(e => project(e, ['id', 'x', 'y', 'width', 'height'])) }));
   result.validations = input.validations.map(v => ({ ...project(v, ['started_at_ms', 'ended_at_ms', 'error_px', 'valid_ratio', 'passed']), points: (v.points as Obj[]).map(p => project(p, ['x', 'y', 'sample_count', 'valid_count', 'error_px'])) }));
   result.feedback = input.feedback === null ? null : project(input.feedback as Obj, ['ease', 'clarity', 'distraction', 'satisfaction', 'text']);
   return result as unknown as SessionRecord;
