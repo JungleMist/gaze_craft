@@ -9,7 +9,11 @@ for (const width of [390,768,1366]) {
       await page.goto('/pages/'+id);
       const stimulus = page.locator('[data-stimulus]');
       await expect(stimulus).toHaveAttribute('data-case-page', 'overview');
-      await expect(stimulus.locator('[data-case-link]')).toHaveCount(3);
+      await expect(stimulus.getByRole('heading', { name: pages[id].title, level: 1 })).toBeVisible();
+      await expect(stimulus.locator('.service-hero')).toHaveCSS('min-height', `${pages[id].tokens.heroHeight}px`);
+      await expect(stimulus.locator('.service-body.default .service-guide')).toBeVisible();
+      await expect(stimulus.locator('.service-body.default .service-facts [data-case-link]')).toHaveCount(3);
+      await expect(stimulus.locator('[data-attention-id="overview-cta"]')).toBeVisible();
       await expect(stimulus.locator(`[data-attention-id="${pages[id].tasks[0].targetAoi}"]`)).toHaveCount(0);
       await stimulus.locator('[data-case-link="policies"]').focus();
       await page.keyboard.press('Enter');

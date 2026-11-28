@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { pages } from '../../configs/pages';
+import { baseLayout } from '../data/layout';
 import type { CaseId, CasePage, LayoutTokens } from '../data/types';
 import './serviceCases.css';
 
@@ -45,21 +46,24 @@ export function ServiceCase({ id, layout, studyMode, version, measurement }: { i
   }, [casePage]);
   const open = (next: CasePage) => { moved.current = true; setCasePage(next); };
   const selected = sections[id].find(section => section.id === casePage);
-  const style = { '--page-title': layout.titleSize + 'px', '--page-gap': layout.gap + 'px', '--hero-height': layout.heroHeight + 'px', '--art-scale': layout.heroArtScale } as CSSProperties;
-  const facts = <section className="service-facts"><h2>{copy.facts}</h2><dl className={`facts facts-${layout.informationLayout} facts-emphasis-${layout.factEmphasis}`}>{page.facts.map(f => <div data-attention-id={f.id} key={f.id}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl></section>;
+  const overview = casePage === 'overview';
+  const visibleLayout = overview ? baseLayout(id) : layout;
+  const style = { '--page-title': visibleLayout.titleSize + 'px', '--page-gap': visibleLayout.gap + 'px', '--hero-height': visibleLayout.heroHeight + 'px', '--art-scale': visibleLayout.heroArtScale } as CSSProperties;
+  const summary = page.facts.find(f => f.id === 'service_info');
+  const information = <section className="service-facts"><h2>{copy.facts}</h2>{overview ? <>
+    {summary && <dl className="facts case-summary"><div data-attention-id="overview-service-info"><dt>{summary.label}</dt><dd>{summary.value}</dd></div></dl>}
+    <nav className="case-directory" aria-label={`${page.name}栏目`}>
+      {sections[id].map(section => <button type="button" key={section.id} className="case-entry" onClick={() => open(section.id)} data-case-link={section.id} data-attention-id={`nav-${section.id}`}><strong>{section.title}</strong><span>{section.description}</span></button>)}
+    </nav>
+  </> : <dl className={`facts facts-${layout.informationLayout} facts-emphasis-${layout.factEmphasis}`}>{page.facts.map(f => <div data-attention-id={f.id} key={f.id}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}</section>;
   const guide = <section className="service-guide"><h2>{copy.section}</h2><ol>{copy.rows.map(([n, title, details]) => <li key={n}><b>{n}</b><div><strong>{title}</strong><p>{details}</p></div></li>)}</ol></section>;
   return <article className={`stimulus service-case ${id}`} data-stimulus data-version={version} data-case-page={casePage} style={style}>
     <header className="service-mast"><strong>{copy.name}</strong><small>虚构研究案例{!studyMode && ' · 自由预览'}</small></header>
     {selected && <nav className="case-breadcrumb" aria-label="栏目位置"><button type="button" onClick={measurement ? undefined : () => open('overview')} data-attention-id="nav-overview" aria-disabled={measurement || undefined}>← {page.name}首页</button><span aria-current="page">{selected.title}</span></nav>}
-    {casePage === 'overview' ? <>
-      <section className="service-hero case-overview" data-attention-id="overview-hero"><div><small>{page.eyebrow}</small><h1 ref={heading} tabIndex={-1} data-attention-id="overview-title">{page.title}</h1><p>{page.description}</p></div><div aria-hidden="true" className="service-art"><i/><i/><i/></div></section>
-      <nav className="case-directory" aria-label={`${page.name}栏目`}>
-        {sections[id].map(section => <button type="button" key={section.id} className="case-entry" onClick={() => open(section.id)} data-case-link={section.id} data-attention-id={`nav-${section.id}`}><strong>{section.title}</strong><span>{section.description}</span></button>)}
-      </nav>
-    </> : casePage === 'details' ? <>
-      <section className="service-hero" data-attention-id="hero"><div><small>{page.title}</small><h1 ref={heading} tabIndex={-1} data-attention-id="title">{selected?.title}</h1><p>{selected?.description}</p></div><div aria-hidden="true" className="service-art"><i/><i/><i/></div></section>
-      <div className={`service-body ${layout.factsPlacement}`}>{facts}{guide}</div>
-      <footer className="service-foot"><span>仅在本页保存选择</span><button type="button" className="button" data-attention-id="cta" aria-pressed={saved} onClick={() => setSaved(!saved)}>{saved ? '已收藏 ✓' : copy.action}</button></footer>
+    {overview || casePage === 'details' ? <>
+      <section className="service-hero" data-attention-id={overview ? 'overview-hero' : 'hero'}><div><small>{overview ? page.eyebrow : page.title}</small><h1 ref={heading} tabIndex={-1} data-attention-id={overview ? 'overview-title' : 'title'}>{overview ? page.title : selected?.title}</h1><p>{overview ? page.description : selected?.description}</p></div><div aria-hidden="true" className="service-art"><i/><i/><i/></div></section>
+      <div className={`service-body ${visibleLayout.factsPlacement}`}>{information}{guide}</div>
+      <footer className="service-foot"><span>仅在本页保存选择</span><button type="button" className="button" data-attention-id={overview ? 'overview-cta' : 'cta'} aria-pressed={saved} onClick={() => setSaved(!saved)}>{saved ? '已收藏 ✓' : copy.action}</button></footer>
     </> : <section className="case-secondary">
       <h1 ref={heading} tabIndex={-1} data-attention-id={`${casePage}-title`}>{selected?.title}</h1>
       <p>{selected?.description}</p>
