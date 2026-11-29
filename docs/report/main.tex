@@ -26,21 +26,20 @@
 \setlist[enumerate]{leftmargin=*,nosep}
 \graphicspath{{figures/}}
 
-% TODO: replace the team placeholder and aliases with the three members' names and emails.
 \title{GazeCraft: A Human-in-the-Loop Framework for\\Attention-Aware Web Interface Optimization}
 
 \author{%
-  Junhang SU \\ % TODO: Author 1 name
+  Junhang SU \\
   AI Thrust \\
   HKUST (GZ) \\
   \texttt{jsu565@connect.hkust-gz.edu.cn}
   \And
-  Yuxuan OUYANG \\ % TODO: Author 2 name
+  Yuxuan OUYANG \\
   AI Thrust \\
   HKUST (GZ) \\
   \texttt{youyang354@connect.hkust-gz.edu.cn}
   \AND
-  Chenhui LIU \\ % TODO: Author 3 name
+  Chenhui LIU \\
   AI Thrust \\
   HKUST (GZ) \\
   \texttt{cliu916@connect.hkust-gz.edu.cn}
@@ -51,7 +50,7 @@
 \maketitle
 
 \begin{abstract}
-Web interfaces often direct attention toward decorative hero imagery and away from the facts users need to complete a task. Designers typically revise such pages by intuition or by aggregate click metrics, which reveal little about pre-click attention. GazeCraft is a browser-based, human-in-the-loop framework that turns consented webcam gaze into constrained, reviewable layout edits. The pipeline captures gaze and task behavior, removes invalid samples, maps gaze to semantic areas of interest (AOIs), and computes task-level evidence. Only when evidence crosses configured thresholds does an evidence-gated diagnosis produce findings. A closed set of layout-token operations then generates at most 40 candidates, which are rendered with Playwright, checked against hard layout and accessibility constraints, scored with a tiled user-interface saliency model, and reviewed by a human who can accept, reject, or freeze a version. Model-predicted attention and observed human gaze remain separately labeled throughout. We report a three-member within-subject pilot on an exhibition ticketing page (six sessions, twelve tasks). Version B, which raised the facts block, preserved perfect accuracy and was followed by a 3.54~s lower median completion time on the student-fare task, with all three members faster; the last-entry task was mixed. Model task-level predictions agreed with this pattern, but the aggregate objective ranked B below A, and the reviewer selected the third-ranked candidate. Version C was frozen but not yet evaluated. We discuss why these preliminary results motivate better gaze calibration, task-conditioned layout optimization, richer metrics, and extension to posters and slides.
+Web interfaces often direct attention toward decorative hero imagery and away from the facts users need to complete a task. Designers typically revise such pages by intuition or by aggregate click metrics, which reveal little about pre-click attention. GazeCraft is a browser-based, human-in-the-loop framework that turns consented webcam gaze into constrained, reviewable layout edits. The pipeline captures gaze and task behavior, removes invalid samples, maps gaze to semantic areas of interest (AOIs), and computes task-level evidence. Only when evidence crosses configured thresholds does an evidence-gated diagnosis produce findings. A closed set of layout-token operations then generates at most 40 candidates, which are rendered with Playwright, checked against hard layout and accessibility constraints, scored with a tiled user-interface saliency model, and reviewed by a human who can accept, reject, or freeze a version. Model-predicted attention and observed human gaze remain separately labeled throughout. Three team members completed both ticket-search tasks correctly on A and again on B. Median within-member reductions in completion time were 6.02~s for last entry and 6.72~s for student fare. Every member also reached the ticket details sooner through an unchanged directory on the second visit, limiting attribution to B's shorter hero. The reviewer froze C with stronger emphasis on the ticket facts. Its predicted attention increased for both targets. Human outcomes for C await retest.
 \end{abstract}
 
 \section{Introduction}
@@ -69,13 +68,13 @@ We study three research questions:
   \item \textbf{RQ3.} When do model-predicted attention changes agree with real task performance, and when do they diverge?
 \end{itemize}
 
-We report a first, deliberately small evaluation on an exhibition ticketing page. Six sessions (three members, A0 and B0) produced twelve correct task attempts. B moved the facts block ahead of the visit guide in the two-column body. In this pilot, the student-fare task became faster for every member (median paired difference $-3.54$~s), while the last-entry task was mixed (median $+0.003$~s). The model's task-level predictions pointed in the same direction: full-page attention to the fare AOI increased, while attention to the last-entry AOI decreased slightly. The aggregate objective nevertheless ranked B below A because the edit-cost penalty exceeded the small attention gains. The reviewer had already chosen B over the model's top candidate, and the next round chose the model's top candidate C. This divergence is not a failure to hide; it is the central lesson of the pilot.
+In the exhibition pilot, three team members searched for the same two facts before and after a review-driven revision. All six paired completion times and first target-hit times were shorter on the second visit. Navigation logs show where interpretation becomes difficult: every member also reached the ticket details faster through a directory shared by both versions. The second review selected stronger visual emphasis for the ticket facts. This frozen C layout provides a specific prediction for the planned retest.
 
 Our contributions are:
 \begin{enumerate}
   \item an end-to-end, browser-based prototype that connects consented gaze capture, AOI analysis, evidence-gated diagnosis, constrained token search, Playwright measurement, saliency scoring, human review, and A/B/C evaluation;
   \item a separation discipline in which model-predicted attention is used only for candidate ranking, while observed gaze and task outcomes drive diagnosis and evaluation;
-  \item a preliminary exhibition case study with paired task, gaze, subjective, and model results, including a documented case in which the aggregate model score and human task evidence disagree; and
+  \item an exhibition case study linking paired task times, navigation paths and gaze measurements to two documented layout decisions; and
   \item a concrete agenda for improving gaze accuracy, attention-to-layout algorithms, evaluation metrics, and the range of design objects.
 \end{enumerate}
 
@@ -99,7 +98,7 @@ Human-centered AI emphasizes human control, reliability, and contestability rath
 
 \subsection{Problem Formulation and System Overview}
 
-A stimulus page $p$ defines two information-search tasks. Task $t$ has a target AOI $B_t$ and an accepted answer. A layout version $v$ is determined by a token vector $\theta_v$ (typography, spacing, hero height, information layout, facts placement, emphasis, and hero-art scale). For a predicted attention distribution $P_v$ over the page, the target attention is
+A stimulus page $p$ defines two information-search tasks. Task $t$ has a target AOI $B_t$ and an accepted answer. For nested internal service cases, each stimulus comprises a fixed-baseline homepage (\texttt{overview}) and three working subpages (\texttt{guide}, \texttt{details}, \texttt{policies}), and the layout token vector $\theta_v$ and predicted saliency distribution $P_v$ govern the \texttt{details} subpage where the target AOIs $B_t(v)$ reside. A layout version $v$ is determined by a token vector $\theta_v$ (typography, spacing, hero height, information layout, facts placement, emphasis, and hero-art scale). For a predicted attention distribution $P_v$ over the page, the target attention is
 \begin{equation}
   A_t(v) = \sum_{q \in B_t(v)} P_v(q),
   \label{eq:attention}
@@ -153,9 +152,9 @@ After calibration, five independent validation points are shown for 2~s each. Th
 
 Gaze coordinates are viewport CSS pixels; document coordinates add the recorded scroll offset and never multiply by device pixel ratio. Cleaning retains every raw sample and records an index and reason for each exclusion: tracking loss, non-finite coordinates, out-of-bounds values, invalid scroll, task mismatch, time outside the task, non-increasing time, or pause. Consecutive valid samples support a time interval only when both endpoints are valid, the gap is at most 250~ms, and both lie in the same active (unpaused) range. The analysis does not interpolate, extrapolate, or invent samples during callback gaps. Time coverage is the supported interval duration divided by the reconstructed active duration.
 
-AOI geometry comes from DOM snapshots taken during the attempt. A snapshot is used only for intervals at or after its timestamp; a later snapshot never rewrites earlier gaze. Rectangles include left and top edges and exclude right and bottom edges. Overlapping AOIs are assigned exclusively to the smallest containing region, with ties broken by identifier. For each target, the analysis reports the first time-supported hit, dwell time and share, and shares in the first 1~s and first 3~s. A single isolated sample is not called a fixation, and we do not report fixation time-to-first-fixation (TTFF). Heatmaps use a Gaussian kernel with $\sigma=60$ CSS pixels, a truncation radius of $3\sigma$, an 8~px grid, and sum-one normalization; colors encode relative time density, not milliseconds.
+AOI geometry comes from DOM snapshots taken during the attempt. A snapshot is used only for intervals at or after its timestamp; a later snapshot never rewrites earlier gaze. Rectangles include left and top edges and exclude right and bottom edges. Overlapping AOIs are assigned exclusively to the smallest containing region, with ties broken by identifier. In nested internal cases, a \texttt{MutationObserver} on \texttt{data-case-page} logs a \texttt{case-page} transition event (\texttt{from}, \texttt{to}) and records a page-tagged AOI snapshot ($\texttt{case\_page} \in \{\texttt{overview}, \texttt{guide}, \texttt{policies}, \texttt{details}\}$) on every subpage switch while keeping the task timer and entered answer continuous. A gaze sample from a prior subpage never supports a time interval after a transition to another subpage; intervals stop at the transition boundary until a new valid sample arrives on the destination page. For each target, the analysis reports the first time-supported hit, dwell time and share, and shares in the first 1~s and first 3~s. A single isolated sample is not called a fixation, and we do not report fixation time-to-first-fixation (TTFF). Heatmaps use a Gaussian kernel with $\sigma=60$ CSS pixels, a truncation radius of $3\sigma$, an 8~px grid, and sum-one normalization; colors encode relative time density, not milliseconds. For nested cases, heatmaps are computed and exported separately per \texttt{case\_page} using page-specific bounds (\texttt{grid.case\_page}), and the analysis and experiment report record each attempt's subpage visit path (\texttt{case\_page\_path}); legacy flat sessions without \texttt{case\_page} retain single-page analysis.
 
-An attempt is eligible for comparison only when the source is a real engine, the timeline is reconstructable, the pre-task validation passed, time coverage is at least 70\%, and every used AOI snapshot contains a non-zero target region. Test-double attempts are always excluded from substantive analysis and are labeled \texttt{TEST\_ONLY} when produced for software checks.
+An attempt is eligible for comparison only when the source is a real engine, the timeline is reconstructable, the pre-task validation passed, time coverage is at least 70\%, and every used AOI snapshot on the \texttt{details} subpage (or every used snapshot in legacy flat sessions) contains a non-zero target region. Test-double attempts are always excluded from substantive analysis and are labeled \texttt{TEST\_ONLY} when produced for software checks.
 
 \subsection{Evidence-Gated Diagnosis}
 
@@ -177,7 +176,7 @@ The edit vocabulary is intentionally narrower than CSS. It cannot move a target 
 
 \subsection{Rendering, Constraints, Saliency, and Scoring}
 
-Each candidate is rendered through a dedicated route at 1366$\times$768 and 390$\times$844 CSS pixels with device pixel ratio 1 and animations disabled. Playwright records document size, AOI boxes, heading and focus order, text clipping, horizontal overflow, fixed or sticky elements, and contrast. A candidate is feasible only if all hard constraints pass in both viewports: every baseline AOI is present with non-zero size and inside the document; semantic AOIs do not partially overlap (nesting is allowed); there is no horizontal overflow or text clipping; heading and focus order match the baseline; text contrast meets WCAG AA; the primary action is at least 44~px; target area does not grow beyond $1.6\times$ the baseline; and no fixed or sticky element breaks the full-page screenshot. A failed candidate is retained with its reasons but not scored.
+Each candidate is rendered through a dedicated route at 1366$\times$768 and 390$\times$844 CSS pixels with device pixel ratio 1 and animations disabled. For nested internal cases, the measurement route renders the \texttt{details} subpage directly in measurement mode (with breadcrumb back-navigation disabled), so constraint checks, tiled saliency scoring, and $J$ evaluate the token-controlled \texttt{details} layout while live participant tasks start on the fixed-baseline \texttt{overview} homepage. Playwright records document size, AOI boxes, heading and focus order, text clipping, horizontal overflow, fixed or sticky elements, and contrast. A candidate is feasible only if all hard constraints pass in both viewports: every baseline AOI is present with non-zero size and inside the document; semantic AOIs do not partially overlap (nesting is allowed); there is no horizontal overflow or text clipping; heading and focus order match the baseline; text contrast meets WCAG AA; the primary action is at least 44~px; target area does not grow beyond $1.6\times$ the baseline; and no fixed or sticky element breaks the full-page screenshot. A failed candidate is retained with its reasons but not scored.
 
 Feasible candidates are screenshotted at full page and passed to the saliency model. The screenshot is cut into full-width 4:3 tiles with height $\mathrm{round}(3W/4)$, 25\% overlap, and a bottom-aligned final tile; overlap is reduced to 10\% if more than 16 tiles would be needed. Each tile is padded with the page background when necessary, resized to $320\times240$, and predicted independently. Per-tile outputs are normalized over their real content, blended with linear feather weights that form a partition of unity, multiplied by an exponential depth prior $\exp(-y/(1.5V))$ for the full-page view, and resampled onto the 8~px document grid. A separate first-glance grid uses the viewport region without the depth prior. The full-page grid enters $J$; the first-glance grid is reported as a diagnostic.
 
@@ -185,7 +184,7 @@ The model is the Foveacast MSI-Net 3-second FP16 model fine-tuned on UEyes, with
 
 \subsection{Review, Freezing, and Evaluation Protocol}
 
-The review workbench shows findings with evidence, the live candidate render, constraint status, per-task attention deltas, and the predicted objective. The reviewer can accept, reject, or undo a candidate, and must record a reason for each decision. Freezing a version writes the full token vector, candidate identifier, bundle hash, parent hash, decision log, and session identifiers. A frozen version cannot be replaced in the same batch; a changed design requires a new batch. This makes the A/B/C versions auditable and prevents post-hoc tuning against evaluation data.
+The review workbench shows findings with evidence, the live candidate render, constraint status, per-task attention deltas, and the predicted objective. For nested internal cases, the workbench explicitly notes that candidate previews and predicted scores correspond to the \texttt{details} subpage while participant task timing begins at the \texttt{overview} homepage and includes navigation time. The reviewer can accept, reject, or undo a candidate, and must record a reason for each decision. Freezing a version writes the full token vector, candidate identifier, bundle hash, parent hash, decision log, and session identifiers. A frozen version cannot be replaced in the same batch; a changed design requires a new batch. This makes the A/B/C versions auditable and prevents post-hoc tuning against evaluation data.
 
 The experiment protocol separates development from retest. A0 sessions are collected on the original page. Their evidence produces B, which is frozen before B0 sessions. B0 evidence produces C, which is frozen before any retest. The retest schedule rotates A, B, and C across members and time slots so that each member sees each version, but the present report covers only A0 and B0 for the exhibition case.
 
@@ -217,7 +216,7 @@ Runtime & Node 22.12+ or 24 LTS; browser-memory data; JSON/JSONL/CSV downloads \
 
 \subsection{Case and Tasks}
 
-The exhibition case is a fictional ticketing page for a print exhibition. It contains a masthead, a hero section with a title and decorative art, a ticket-information block, a three-step visit guide, and a primary action. The page has two information-search tasks: \emph{find the latest weekend entry time} (target AOI \texttt{last\_entry}, answer 18:30) and \emph{find the student ticket price} (target AOI \texttt{student\_fare}, answer 28~CNY). The hero is the designated distractor AOI. The page is rendered from layout tokens, so every version shares the same copy, DOM order, and task answers; only the token values change.
+The exhibition case models a print exhibition with a directory, ticket details, visit guide and rules. Each task starts on the \texttt{overview} homepage, which retains the baseline A layout across all versions (hero, summary gallery-location card \texttt{overview-service-info}, a three-entry directory inside the information panel for \emph{Visit Route} (\texttt{guide}), \emph{Tickets \& Admission} (\texttt{details}), and \emph{Guided Tours \& Group Booking} (\texttt{policies}), a three-step visit guide, and a save action), with breadcrumb navigation back to the homepage inside the active attempt. The \texttt{details} subpage displays seven independently tracked fact AOIs with plausible nearby alternatives: adult fare (68~CNY), student fare (36~CNY, target \texttt{student\_fare}), tour surcharge (20~CNY), weekday last entry (17:20), weekend closing time (19:00), weekend last entry (18:10, target \texttt{last\_entry}), and gallery hall (East Wing 2F). Participants must distinguish either the Saturday cutoff (\texttt{last\_entry}, 18:10) or the standalone student admission price (\texttt{student\_fare}, 36~CNY) from these nearby distractors. Copy, subpages, and answers are fixed across versions A, B, and C, while frozen token edits apply only to \texttt{details} (Figure~\ref{fig:layouts}).
 
 \begin{figure}[t]
 \centering
@@ -229,25 +228,25 @@ The exhibition case is a fictional ticketing page for a print exhibition. It con
 \begin{minipage}{0.48\linewidth}
   \centering
   \includegraphics[width=\linewidth]{exhibition_B_top.png}\\
-  \small (b) Version B: facts raised
+  \small (b) Version B: shorter hero
 \end{minipage}
-\caption{Top portion of the exhibition page in versions A and B. B moves the ticket-information block ahead of the visit guide (facts placement from \texttt{default} to \texttt{raised}); copy, heading order, and focus order are unchanged.}
+\caption{Ticket-details page at the desktop measurement width. B reduces the hero-height token from 320 to 240~px, bringing the ticket facts higher on the page. Participants first navigated a common directory.}
 \label{fig:layouts}
 \end{figure}
 
 \subsection{Participants and Apparatus}
 
-Three members of the project team (M1, M2, M3) participated in the internal pilot. They were not naive to the page or to the research questions, so the study is a development check rather than an independent user evaluation. All sessions ran on the same laptop with the same camera, browser, display, and seating position. The browser viewport was 1512$\times$827 CSS pixels at 100\% zoom; the optimizer measured candidates at 1366$\times$768 and 390$\times$844, and its full-page scores therefore come from a different viewport than the human sessions. The gaze engine was WebEyeTrack/BlazeGaze with the calibration policy described above. No video, face image, or landmark data were saved.
+Three team members (M1--M3) took part; they were not naive to the prototype or research questions, making this an internal development check rather than an independent evaluation. All six sessions ran on the same laptop, camera, and display at 100\% browser zoom, used WebEyeTrack with \texttt{blazegaze-spatial-cv-ridge-v2}, and recorded a 1512$\times$827 CSS-pixel viewport, storing no video, face, or landmark data. The optimizer checked 1366$\times$768 and 390$\times$844 layouts and scored the desktop render. These viewport differences limit direct comparison of modeled and measured attention.
 
 \subsection{Procedure}
 
 Each session followed the same sequence: consent, camera initialization, nine-point calibration, five-point independent validation, two tasks in browser-randomized order, four seven-point questionnaire items, and optional open feedback. The task timer started when the participant chose to begin and stopped on submission or abandonment; it includes reading the prompt and typing the answer, not only visual search. Leaving the route or changing the window size was recorded as a distinct end reason rather than silently discarded; tracking loss was preserved as invalid-sample markers.
 
-A0 sessions were collected first. The A0 evidence was used to generate and review B. B0 sessions used the frozen B with the same tasks and the same task order for each member. The A0-to-B0 interval was 21--29 minutes. C was frozen after B0 but has no completed participant sessions at the time of writing.
+All members completed A0 before B0. Start-to-start intervals ranged from 14.4 to 20.8 minutes. All three saw the fare question first on A. M1 saw last entry first on B, while M2 and M3 repeated their original task order. Each B0 task therefore repeated an answer and a navigation route.
 
 \subsection{Conditions and Manipulations}
 
-Table~\ref{tab:conditions} lists the token values. A is the baseline. B changes only \texttt{factsPlacement} from \texttt{default} to \texttt{raised}, moving the facts block ahead of the visit guide while preserving DOM, heading, and focus order. The reviewer selected this candidate over the model's top-ranked \texttt{reduce-hero} candidate, recording that the core information would receive more attention. C applies \texttt{reduce-hero} to B, lowering the hero from 320 to 240~px; the reviewer recorded that the content became more compact. C is frozen but not evaluated.
+Table~\ref{tab:conditions} gives the frozen tokens. The reviewer's first decision cited a more compact layout. The second cited more visible key information. The November 29 manifest registers the six development sessions and B. The separate C freeze export verifies against the B parent, the three B0 session digests and the reviewed candidate bundle. No post-freeze retest appears in the manifest.
 
 \begin{table}[t]
 \centering
@@ -259,15 +258,15 @@ Token & A & B & C \\
 \midrule
 \texttt{titleSize} & 56 & 56 & 56 \\
 \texttt{gap} & 24 & 24 & 24 \\
-\texttt{heroHeight} & 320 & 320 & 240 \\
+\texttt{heroHeight} & 320 & 240 & 240 \\
 \texttt{informationLayout} & columns & columns & columns \\
-\texttt{factsPlacement} & default & raised & raised \\
-\texttt{factEmphasis} & 0 & 0 & 0 \\
+\texttt{factsPlacement} & default & default & default \\
+\texttt{factEmphasis} & 0 & 0 & 1 \\
 \texttt{heroArtScale} & 1 & 1 & 1 \\
 \midrule
 Derived from & -- & A & B \\
-Candidate & -- & \texttt{cand-b3dab08d} & \texttt{cand-72b047ec} \\
-Reviewer reason & -- & core information attended & more compact \\
+Candidate & -- & \texttt{cand-321bed37} & \texttt{cand-19a28bf6} \\
+Reviewer reason & -- & more compact & more visible facts \\
 Participant sessions & 3 & 3 & 0 (pending) \\
 \bottomrule
 \end{tabular}
@@ -277,7 +276,7 @@ Participant sessions & 3 & 3 & 0 (pending) \\
 
 \subsection{Measures and Analysis}
 
-The primary behavioral measures are answer correctness and task completion time. The secondary gaze measures are validation error, time coverage, first time-supported hit to the target AOI, target share in the first 3~s, and hero share in the first 3~s. Subjective measures are ease of finding, clarity, visual distraction, and overall satisfaction on seven-point scales; higher distraction means more perceived interference. Model measures are full-page and first-glance attention, area-normalized attention, distraction, edit cost, and $J$.
+The primary behavioral measures are answer correctness and task completion time. The secondary gaze measures are validation error, time coverage, first time-supported hit to the target AOI, target share in the first 3~s, and hero share in the first 3~s. Subjective measures are ease of finding, clarity, visual distraction, and overall satisfaction on seven-point scales; higher distraction means more perceived interference. Reported model measures are full-page attention, area-normalized attention, distraction, edit cost, and $J$.
 
 With three participants, we do not run null-hypothesis significance tests. We report every member-by-task pair, the median paired difference (B minus A), and the range. Negative time differences mean B was faster. All twelve attempts were correct, so accuracy has a ceiling and cannot rank the versions. We interpret the results as descriptive evidence about whether the manipulation worked as intended and whether the model's task-level predictions moved with the human data.
 
@@ -285,76 +284,31 @@ With three participants, we do not run null-hypothesis significance tests. We re
 
 \subsection{Data Quality}
 
-The manifest contains six completed, real-WebEyeTrack exhibition sessions, three A0 and three B0, with twelve task attempts. All twelve were submitted, correct, and eligible under the analysis quality gate; no attempt was abandoned or missing. Time coverage ranged from 73.3\% to 99.0\%. A0 validation error ranged from 130.8 to 146.5 CSS pixels; B0 error ranged from 105.4 to 115.9 CSS pixels. The B0 calibration error was lower for every member, which is useful for measurement stability but also a confound: B0 sessions had better calibration than A0 sessions, so task-time changes cannot be attributed to layout alone. All members also saw A before B, so practice and fatigue remain confounded with version. M2 required three failed B0 validations (188.9, 234.3, and 203.2~px) before passing at 105.4~px, which illustrates how variable webcam calibration can be even within one session.
+All 12 attempts were submitted, correct and eligible for gaze analysis. Supported gaze time covered 92.9--99.5\% of task time. Final validation errors for M1, M2 and M3 were 136.2, 142.0 and 107.0 CSS pixels in A0, and 97.2, 123.4 and 109.5 in B0. M1 and M3 each repeated validation twice in A0. All three passed on their first B0 validation.
 
-\begin{table}[t]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}llrrrrrr@{}}
-\toprule
-Task & Member & A time & B time & $\Delta$ time & A first hit & B first hit \\
- & & (s) & (s) & (s) & (s) & (s) \\
-\midrule
-Last entry & M1 & 13.55 & 10.61 & $-2.94$ & 8.25 & 4.41 \\
-Last entry & M2 & 7.22 & 7.22 & $+0.003$ & 3.10 & 0.64 \\
-Last entry & M3 & 6.97 & 11.30 & $+4.33$ & 2.13 & 2.19 \\
-Last entry & median $\Delta$ & -- & -- & $+0.003$ & -- & -- \\
-\midrule
-Student fare & M1 & 13.19 & 8.33 & $-4.86$ & 6.41 & 1.49 \\
-Student fare & M2 & 11.82 & 8.28 & $-3.54$ & 4.95 & 2.59 \\
-Student fare & M3 & 9.90 & 9.05 & $-0.85$ & 6.65 & 4.30 \\
-Student fare & median $\Delta$ & -- & -- & $-3.54$ & -- & -- \\
-\bottomrule
-\end{tabular}
-\caption{Per-member task completion and first target hit. $\Delta$ is B minus A; negative means B was faster. Times are seconds. First hit is the first time-supported gaze interval inside the target AOI, not a fixation TTFF.}
-\label{tab:task}
+\subsection{Task Performance and Navigation}
+
+All three members answered both questions faster in B0 (Table~\ref{tab:task}). The median within-member reduction was 6.02~s for last entry (range 3.65--6.59) and 6.72~s for student fare (4.66--10.31). Every pair also shows earlier arrival at the details page. Eleven attempts followed the direct directory-to-details route. On A0 last entry, M1 first visited the guide, returned to the directory and then opened the details. Repeated exposure can affect both route choice and recall of the answers.
+
+\begin{table}[t]\centering\small
+\begin{tabular}{@{}llrrrrrrr@{}}\toprule
+Task & Member & A time & B time & $\Delta$ & A details & B details & A hit & B hit \\\midrule
+Last entry & M1 & 25.22 & 19.20 & $-6.02$ & 12.25 & 9.73 & 16.68 & 12.12 \\
+Last entry & M2 & 19.60 & 13.01 & $-6.59$ & 10.33 & 4.82 & 12.60 & 8.46 \\
+Last entry & M3 & 16.37 & 12.72 & $-3.65$ & 6.13 & 3.19 & 12.67 & 5.55 \\
+Student fare & M1 & 16.44 & 11.78 & $-4.66$ & 6.72 & 4.11 & 9.57 & 6.03 \\
+Student fare & M2 & 20.75 & 10.43 & $-10.31$ & 8.41 & 3.86 & 10.48 & 5.92 \\
+Student fare & M3 & 18.43 & 11.71 & $-6.72$ & 7.29 & 4.32 & 9.68 & 6.59 \\
+\bottomrule\end{tabular}
+\caption{Paired times in seconds from task start. Time ends at submission, details marks the first recorded entry to ticket details, and hit marks the first time-supported gaze interval on the target. $\Delta$ is B minus A.}\label{tab:task}
 \end{table}
-
-\subsection{Task Performance}
-
-Table~\ref{tab:task} and Figure~\ref{fig:deltas} show the paired results. The student-fare task improved for all three members. The median paired difference was $-3.54$~s, with a range from $-4.86$ to $-0.85$~s. The last-entry task did not improve consistently: M1 was 2.94~s faster, M2 was essentially unchanged ($+0.003$~s), and M3 was 4.33~s slower, giving a median of $+0.003$~s and a range from $-2.94$ to $+4.33$~s. Since both conditions had perfect accuracy, the pilot provides no evidence about errors or abandonment; it only shows a time pattern under a ceiling.
-
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}
-\begin{axis}[
-  ybar,
-  bar width=9pt,
-  width=0.86\linewidth,
-  height=5.2cm,
-  ymin=-6, ymax=6,
-  ylabel={$\Delta$ completion time (s)},
-  xlabel={Member},
-  xtick={1,2,3},
-  xticklabels={M1,M2,M3},
-  xmin=0.45, xmax=3.55,
-  axis lines=left,
-  ymajorgrids,
-  grid style={gray!25},
-  legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, draw=none, font=\scriptsize},
-  tick label style={font=\scriptsize},
-  label style={font=\scriptsize},
-]
-\addplot[fill=gray!55, draw=black!60] coordinates {(0.82,-2.935) (1.82,0.003) (2.82,4.333)};
-\addplot[fill=blue!45, draw=blue!60!black] coordinates {(1.18,-4.862) (2.18,-3.536) (3.18,-0.854)};
-\addplot[black!50, dashed, forget plot] coordinates {(0.45,0) (3.55,0)};
-\legend{Last entry, Student fare}
-\end{axis}
-\end{tikzpicture}
-\caption{Paired completion-time differences (B minus A). Negative values mean B was faster. The student-fare task improved for every member; the last-entry task was mixed.}
-\label{fig:deltas}
-\end{figure}
-
 \subsection{Gaze Behavior}
 
-The student-fare gaze pattern agrees with the completion times. The median first hit fell from 6.41~s in A to 2.59~s in B, and every member hit the target earlier (6.41$\to$1.49, 4.95$\to$2.59, 6.65$\to$4.30~s). The median target share in the first 3~s rose from 0\% to 1.15\%, still far below the 15\% diagnostic threshold. The last-entry task is less clean. Its median first hit fell from 3.10~s to 2.19~s, but the individual pattern was mixed: M1 improved from 8.25 to 4.41~s, M2 from 3.10 to 0.64~s, and M3 was essentially unchanged (2.13 to 2.19~s). M2 is the clearest dissociation: the target was found about 2.5~s earlier, yet the submitted completion time was the same. Finding a fact and finishing the task are not the same event; reading, checking, and typing can dominate after the first hit.
-
-The early-attention picture also remains weak. In B, the median target share in the first 3~s was 4.61\% for last entry and 1.15\% for student fare, both below the 15\% threshold. The hero still captured a median 40.54\% of first-3~s gaze for the last-entry task, down from 59.90\% in A but still above the 35\% distractor threshold. For the student-fare task, the hero was no longer flagged as an early-capture distractor in the B0 diagnosis. These residual findings are the direct motivation for C: reducing the hero is intended to lower early hero capture further, especially for last entry.
+Median first target hit fell from 12.67 to 8.46~s for last entry and from 9.68 to 6.03~s for fare. Both tasks still exceeded the 2~s slow-discovery threshold. Early target share was zero in all twelve attempts: the earliest details-page entry was 3.19~s after task start, so neither answer was present in the first three seconds. In A0, median early gaze share on the directory hero was 43.0\% for last entry and 46.7\% for fare. Neither task crossed the 35\% hero threshold in B0. The directory hero remained unchanged across versions, so this change cannot establish an effect of shortening the details-page hero.
 
 \subsection{Subjective Ratings}
 
-Table~\ref{tab:subjective} summarizes the seven-point ratings. Median ease, clarity, and distraction were unchanged; median satisfaction rose from 5 to 6. The individual values show why the medians should not be over-read. M2's clarity rose from 4 to 6 and satisfaction from 5 to 7; M1's clarity fell from 5 to 4 while satisfaction rose from 5 to 6; M3's satisfaction fell from 6 to 5 and distraction fell from 5 to 4 (less interference). All six open-feedback fields were empty, so there are no qualitative themes to triangulate the ratings. The subjective evidence is therefore weak and does not by itself favor B.
+Median ease rose from 3 to 5 and median distraction fell from 5 to 4 (Table~\ref{tab:subjective}). Satisfaction rose by one point for M1 and M3 and fell by one for M2. All six open-comment fields were empty.
 
 \begin{table}[t]
 \centering
@@ -363,10 +317,10 @@ Table~\ref{tab:subjective} summarizes the seven-point ratings. Median ease, clar
 \toprule
 Measure & A median & A range & B median & B range \\
 \midrule
-Ease of finding & 5 & 5--6 & 5 & 4--5 \\
-Clarity & 4 & 4--5 & 4 & 4--6 \\
-Visual distraction & 5 & 5--6 & 5 & 4--6 \\
-Overall satisfaction & 5 & 5--6 & 6 & 5--7 \\
+Ease of finding & 3 & 3--4 & 5 & 4--5 \\
+Clarity & 5 & 4--5 & 5 & 5--6 \\
+Visual distraction & 5 & 4--5 & 4 & 4--5 \\
+Overall satisfaction & 4 & 4--4 & 5 & 3--5 \\
 \bottomrule
 \end{tabular}
 \caption{Subjective ratings on seven-point scales ($N=3$ per version). Higher distraction means more perceived interference. Ranges are min--max across members.}
@@ -375,40 +329,23 @@ Overall satisfaction & 5 & 5--6 & 6 & 5--7 \\
 
 \subsection{Model Predictions and Human--Model Agreement}
 
-The first optimizer round started from A and diagnosed six findings: both tasks had slow first discovery, low early target share, and early hero capture. It generated 40 candidates; 30 passed all hard constraints. The model's Top-3 after diversity were \texttt{reduce-hero} to 240~px ($J=-0.1569$), \texttt{reduce-title} to 48~px ($J=-0.1760$), and \texttt{raise-facts} ($J=-0.1777$). The reviewer did not choose the model's top candidate. They chose \texttt{raise-facts}, the third-ranked candidate, because it moved the core information forward while preserving the hero. This was a human decision about design intent, not a recalculation of $J$.
+A0 yielded six findings, covering slow discovery, low early target share and early capture by the directory hero for both tasks. Of 33 candidates, 19 passed the layout constraints. The reviewer chose the first of the three recommended edits for B. B0 retained the four target-related findings. Of 26 candidates, 14 passed. The first recommendation (\texttt{cand-92e7342b}) reduced the hero token again, from 240 to 200~px, with identical predicted target and distraction shares to B because \texttt{.service-hero} uses \texttt{min-height} and its intrinsic desktop content height already exceeds 200~px, making the edit visually a no-op while incurring edit cost $0.25$. The reviewer chose the third recommendation for C (\texttt{cand-19a28bf6}), raising fact emphasis from 0 to 1, which increases font size and weight on the fact values inside the seven-item block.
 
-The B0 round started from B and produced five findings: both tasks still had slow first discovery and low early target share, and last entry still had early hero capture. It generated 40 candidates; 25 passed the constraints. The top candidate was \texttt{reduce-hero} to 240~px ($J=-0.1541$), and the reviewer accepted it as C, recording that the content became more compact. C is the model's first-round recommendation applied after the human-preferred facts placement, which is exactly the kind of sequential human--model negotiation the framework is meant to support.
-
-Table~\ref{tab:model} reports the frozen model outputs. The task-level predictions agree with the human pattern in direction. From A to B, full-page attention to the student-fare AOI rose from 0.124\% to 0.223\%, and all three members became faster on that task. Full-page attention to the last-entry AOI fell from 0.486\% to 0.431\%, and the last-entry completion result was mixed. Area-normalized attention shows the same contrast: student fare rose from 0.251 to 0.452, while last entry fell from 0.985 to 0.874. This is evidence that the model can be diagnostic at the task level even when its aggregate objective is not.
-
-The aggregate objective tells a different story. $J$ for B is $-0.1777$, lower than $J=-0.1682$ for A. The decomposition explains why: B's target-attention sum improved by only 0.00045 in sum-one units (about 0.045 percentage points), its distraction term improved by about 0.0101, and its edit cost contributed $-0.02$. The edit-cost penalty therefore more than offset the gains. In other words, the model preferred the original layout once the single categorical edit was charged, even though the human data showed a consistent fare-task benefit. C's $J=-0.1541$ is higher than B's, but its target-attention sum (0.00595) is actually lower than B's (0.00655); C gains from lower distraction and a smaller edit cost. This is a concrete warning against treating $J$ as a utility function or reading a higher $J$ as evidence that users will be faster.
-
-\begin{table}[t]
-\centering
-\small
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-Metric & A & B & C \\
-\midrule
-Hero attention, full page (\%) & 34.86 & 32.84 & 30.02 \\
-Last-entry attention, full page (\%) & 0.486 & 0.431 & 0.388 \\
-Student-fare attention, full page (\%) & 0.124 & 0.223 & 0.207 \\
-Last-entry attention, first glance (\%) & 0.098 & 0.109 & 0.318 \\
-Student-fare attention, first glance (\%) & 0.005 & 0.008 & 0.131 \\
-Last-entry area-normalized & 0.985 & 0.874 & 0.734 \\
-Student-fare area-normalized & 0.251 & 0.452 & 0.391 \\
-Distraction $D$ & 0.349 & 0.328 & 0.300 \\
-Edit cost $R$ & 0 & 1 & 0.5 \\
-Objective $J$ & $-0.1682$ & $-0.1777$ & $-0.1541$ \\
-\bottomrule
-\end{tabular}
-\caption{Frozen model predictions and objective components. Percentages are shares of the full-page predicted attention distribution. First-glance values use the viewport grid without the depth prior. C has no human sessions; its row is a model hypothesis, not an evaluated result.}
-\label{tab:model}
+\begin{table}[t]\centering\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Details-page metric & A & B as edit & B as parent & C \\\midrule
+Last-entry share (\%) & 0.097 & 0.108 & 0.108 & 0.151 \\
+Student-fare share (\%) & 0.217 & 0.232 & 0.232 & 0.297 \\
+Last-entry area-normalized share & 0.205 & 0.214 & 0.214 & 0.277 \\
+Student-fare area-normalized share & 0.460 & 0.459 & 0.459 & 0.543 \\
+Distraction share (\%) & 20.54 & 19.14 & 19.14 & 19.20 \\
+Edit cost & 0 & 0.50 & 0 & 0.50 \\
+Objective $J$ & $-0.09955$ & $-0.10228$ & $-0.09228$ & $-0.10151$ \\
+\bottomrule\end{tabular}
+\caption{Frozen model outputs. The first two columns compare A with its selected edit. The last two compare B with its selected edit. The cost resets to zero when B becomes the parent.}\label{tab:model}
 \end{table}
 
-\subsection{Summary of the Exhibition Evidence}
-
-Three conclusions are supported by this batch. First, B's facts placement was followed by a consistent student-fare improvement in all three members, with earlier target hits and higher full-page fare attention. Second, the last-entry task did not improve consistently, and early hero capture remained above the diagnostic threshold, which justified freezing C. Third, the model's task-level predictions aligned with the human direction, but its aggregate objective ranked B below A and the human reviewer had already overridden its top candidate. The pilot therefore supports the workflow and the task-level diagnostic use of the model, not the claim that the optimizer's score is a proxy for user benefit.
+Both full-page target shares increased from B to C, including after normalization by target area (Table~\ref{tab:model}). In the desktop first-glance diagnostic, shortening the hero in B brought \texttt{student\_fare} into the initial viewport (0.031\% share, area-normalized 0.048, preserved in C), whereas \texttt{last\_entry} remained below the fold (0\%) in A, B, and C. Distraction also rose slightly, and the edit penalty placed C below its B parent on the aggregate objective. These predictions concern the ticket-details page. Human gaze, navigation time, accuracy and ratings for C remain unmeasured.
 
 % ============================================================================
 % PLACEHOLDER: CLINIC EXPERIMENT (NOT YET COMPLETED)
@@ -472,23 +409,21 @@ Three conclusions are supported by this batch. First, B's facts placement was fo
 
 \section{Discussion}
 
-The exhibition pilot suggests that the most useful output of the loop is not a single optimized page but a traceable argument. The A0 evidence identified two concrete problems: the target facts were discovered late, and the hero captured early attention. The optimizer proposed several ways to address them. The human reviewer chose the operation that preserved the page's visual identity and moved the facts forward. The B0 data then showed a consistent benefit on one task, no consistent benefit on the other, and a residual hero-capture problem. That residual problem became the rationale for C. Each step is backed by a finding, a candidate, a constraint report, a decision reason, and a frozen hash.
+The exhibition data show how the multi-page task changes the interpretation of both gaze and timing. Both recorded first hits and submissions occurred earlier on B. Part of the time difference accrued while participants navigated an identical directory. The three-second diagnostic window ended before the ticket facts appeared in every attempt; anchoring that window to task start rather than \texttt{details}-page arrival produced zero early target share in every attempt and flagged \texttt{overview-hero} on the unchanged homepage, motivating page-relative diagnostic windows for multi-page flows. Using the first logged details-page entry as the time origin, the median paired change in time to first target hit was $-0.12$~s for fare (individual changes $-0.93$, $-0.01$, $-0.12$~s). For last entry the median was $-2.05$~s, with changes of $-2.05$, $+1.37$ and $-4.17$~s. The within-page differences were smaller for fare and varied in direction for last entry.
 
-The divergence between $J$ and the human data is the most important result for RQ3. At the task level, the model was directionally right: fare attention rose and the fare task improved; last-entry attention fell and the last-entry task was mixed. At the aggregate level, the model was misleading: it ranked B below A because the edit-cost penalty dominated a small attention mass, and it ranked C above B even though C's target-attention sum was lower. The practical lesson is to report the components of $J$ and to treat the objective as a ranking heuristic for review, not as a measure of user benefit. A system that reported only the final score would have hidden the very evidence that made the pilot informative.
-
-The pilot also shows why human review is not decoration. The model's first-round top candidate was a hero reduction; the reviewer chose a facts-placement change instead. That choice was not arbitrary: it preserved the page's visual hierarchy while addressing the diagnosed problem. The second round then adopted the hero reduction once the facts were already raised. This is a sequential design conversation in which the model expands the option set and the human supplies design intent and context. The frozen versions and reasons make the conversation auditable after the fact.
+The review of C illustrates a separate trade-off. Emphasizing the facts raised both target shares on the model's details-page render, while the composite objective favored retaining B. The reviewer selected the fact-emphasis edit on visibility grounds. A counterbalanced retest could examine whether participants locate the facts sooner after they reach that page.
 
 \section{Limitations and Future Work}
 
 \subsection{Gaze Accuracy and Measurement}
 
-The most immediate limitation is measurement. Validation error was 105--146 CSS pixels, which is large relative to the target AOIs (about 0.5\% of the page area). A 150~px threshold is a pilot gate, not an accuracy guarantee. M2 needed three failed validations before passing in B0, and the B0 sessions had systematically lower error than A0, so calibration quality is a confound. The analysis uses time-supported first hits and shares rather than fixation detection, and it does not estimate measurement uncertainty per AOI. The human viewport (1512$\times$827) also differs from the optimizer's scoring viewport (1366$\times$768), which can change both the predicted distribution and the AOI geometry.
+Final validation errors ranged from 97 to 142 CSS pixels. M1 and M2 had lower error in B0, while M3 had slightly higher error. For target AOIs occupying about 0.5\% of the modeled page, gaze uncertainty and the difference between the human and model viewports limit interpretation of individual hits. The analysis uses time-supported intervals and does not estimate fixation locations or per-AOI uncertainty.
 
 Future work should improve calibration and personalization, add drift detection and head-pose normalization, synchronize capture more tightly with stimulus changes, and report per-AOI uncertainty. Larger AOIs and coarser regions should be preferred for webcam data; small targets should be evaluated with a dedicated eye tracker. A test--retest design with the same participants and repeated calibrations would separate layout effects from calibration noise. Until then, the gaze results should be read as coarse evidence about where attention went, not as precise fixation measurements.
 
 \subsection{From Attention Data to Layout Edits}
 
-The current optimizer searches a hand-designed, finite token space. It combines at most two operations, uses a fixed set of token domains, and scores candidates with a free-viewing saliency model. This makes the search reproducible and auditable, but it also limits what can be discovered. The system cannot invent a new information architecture, change copy, or optimize a multi-page flow. The weights $\lambda_1$ and $\lambda_2$ are development defaults, and the pilot shows that the edit-cost term can dominate when attention masses are small. The model is also trained on free viewing, not on the specific search task, and it does not model individual differences.
+The current optimizer searches a hand-designed, finite token space. It combines at most two operations, uses a fixed set of token domains, and scores candidates with a free-viewing saliency model. This makes the search reproducible and auditable, but it also limits what can be discovered. The system cannot invent a new information architecture, change copy, or optimize a multi-page flow; in the exhibition batch, only the \texttt{details} subpage was edited and scored while the \texttt{overview} homepage remained fixed at baseline A. The weights $\lambda_1$ and $\lambda_2$ are development defaults, and the pilot shows that the edit-cost term can dominate when attention masses are small. The model is also trained on free viewing, not on the specific search task, and it does not model individual differences.
 
 Future work should make the attention-to-layout step more adaptive without giving up control. Task-conditioned saliency and scanpath models, such as EyeFormer-style personalized prediction \citep{jiang2024eyeformer}, could replace or augment the free-viewing model. Learned edit operators or Bayesian optimization could search a larger space while keeping hard constraints. The objective should be calibrated against pilot task outcomes, with explicit multi-objective reporting (target attention, distraction, edit cost, accessibility, and task time) rather than a single scalar. Preference learning from reviewer decisions could capture design intent that $J$ does not encode. Any learned policy should remain subject to the same constraint checks and human freeze step.
 
@@ -506,17 +441,15 @@ A broader agenda includes mobile interfaces, dashboards, forms, and multi-page f
 
 \section{Conclusion}
 
-GazeCraft is a first step toward an auditable loop from human attention to constrained interface revision. It combines webcam gaze capture, semantic AOI analysis, evidence-gated diagnosis, a finite layout-token search, Playwright measurement, saliency-based ranking, and human freezing. In a three-member exhibition pilot, raising the facts block was followed by a consistent student-fare improvement and a mixed last-entry result. The model's task-level predictions agreed with this pattern, but its aggregate objective did not, and the human reviewer had already chosen a candidate the model did not rank first. We treat that divergence as a finding rather than a nuisance: it shows why predicted attention, observed gaze, task outcomes, and human judgment must remain separately visible. The next steps are better gaze calibration, task-conditioned and constraint-aware layout optimization, richer and more powerful evaluation, and extension from web pages to posters, slides, and other design objects.
+GazeCraft links webcam gaze and task behavior to constrained layout edits and records how reviewers select a version. In the exhibition pilot, three members completed both tasks faster on their second visit. Earlier navigation through an unchanged directory shows why the timing difference alone cannot establish a layout effect. The frozen C design emphasizes the ticket facts and increases their predicted share of attention. Its effect on people remains an open question for the planned retest.
 
 \section*{Author Contribution Statement}
 
-Junhang SU was responsible for the problem formulation, system design and implementation, gaze capture and calibration, gaze analysis and AOI metrics, the constrained optimizer and review interface, the experimental protocol, data collection, analysis, conduction of exhibition case experiment and writing of this report.
+Junhang SU was responsible for the problem formulation, system design and implementation, gaze capture and calibration, gaze analysis and AOI metrics, the constrained optimizer and review interface, the experimental protocol, data analysis, and writing of this report.
 
-% TODO: Student B placeholder. Uncomment and complete if Student B contributes.
-% Student B was responsible for ...
-%
-% TODO: Student C placeholder. Uncomment and complete if Student C contributes.
-% Student C was responsible for ...
+Chenhui LIU was responsible for redesigning the three internal study cases with plausible nearby distractor alternatives and updated lookup tasks, implementing nested multi-page service navigation with the restored baseline homepage layout, extending gaze analysis and reporting to support page-tagged AOI snapshots, cross-page interval boundaries, per-subpage heatmaps, and navigation visit paths, and verifying the updated internal-case flow with unit, browser, and rehearsal tests.
+
+Junhang SU, Chenhui LIU, and Yuxuan OUYANG jointly hosted and conducted the full three-case internal experiment (exhibition, clinic, and pickup) across three participants. % Only the exhibition case is reported in the current draft.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
