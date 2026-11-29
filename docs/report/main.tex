@@ -186,7 +186,7 @@ The model is the Foveacast MSI-Net 3-second FP16 model fine-tuned on UEyes, with
 
 The review workbench shows findings with evidence, the live candidate render, constraint status, per-task attention deltas, and the predicted objective. For nested internal cases, the workbench explicitly notes that candidate previews and predicted scores correspond to the \texttt{details} subpage while participant task timing begins at the \texttt{overview} homepage and includes navigation time. The reviewer can accept, reject, or undo a candidate, and must record a reason for each decision. Freezing a version writes the full token vector, candidate identifier, bundle hash, parent hash, decision log, and session identifiers. A frozen version cannot be replaced in the same batch; a changed design requires a new batch. This makes the A/B/C versions auditable and prevents post-hoc tuning against evaluation data.
 
-The experiment protocol separates development from retest. A0 sessions are collected on the original page. Their evidence produces B, which is frozen before B0 sessions. B0 evidence produces C, which is frozen before any retest. The retest schedule rotates A, B, and C across members and time slots so that each member sees each version. The present report covers A0, B0, and the C freeze for the exhibition and parcel pickup cases.
+The experiment protocol separates development from retest. A0 sessions are collected on the original page. Their evidence produces B, which is frozen before B0 sessions. B0 evidence produces C, which is frozen before any retest. The retest schedule rotates A, B, and C across members and time slots so that each member sees each version. The present report covers A0, B0, and the C freeze for the exhibition and parcel pickup cases. The clinic section reports two A0 runs from one member.
 
 \subsection{Technical Stack}
 
@@ -347,39 +347,42 @@ Objective $J$ & $-0.09955$ & $-0.10228$ & $-0.09228$ & $-0.10151$ \\
 
 Both full-page target shares increased from B to C, including after normalization by target area (Table~\ref{tab:model}). In the desktop first-glance diagnostic, shortening the hero in B brought \texttt{student\_fare} into the initial viewport (0.031\% share, area-normalized 0.048, preserved in C), whereas \texttt{last\_entry} remained below the fold (0\%) in A, B, and C. Distraction also rose slightly, and the edit penalty placed C below its B parent on the aggregate objective. These predictions concern the ticket-details page. Human gaze, navigation time, accuracy and ratings for C remain unmeasured.
 
-% ============================================================================
-% PLACEHOLDER: CLINIC EXPERIMENT (NOT YET COMPLETED)
-% The clinic case has no completed A0/B0 sessions in the current batch.
-% When the data exist, add a subsection parallel to the exhibition analysis:
-% data quality, task performance, gaze behavior, subjective ratings,
-% model predictions, and a short summary. Do not fabricate values here.
-% ============================================================================
-%
-% \subsection{Clinic: Community Health Centre Navigation}
-% \label{sec:clinic}
-%
-% The clinic case asks participants to find the registration floor and the
-% Saturday registration cutoff. The page uses the same capture, diagnosis,
-% candidate, and review pipeline as the exhibition case.
-%
-% \paragraph{Data quality.} TODO: report sessions, attempts, validation error,
-% time coverage, and exclusions.
-%
-% \paragraph{Task performance.} TODO: report per-member completion times,
-% correctness, and paired A--B differences.
-%
-% \paragraph{Gaze behavior.} TODO: report first-hit medians, first-3s target
-% shares, and competitor shares.
-%
-% \paragraph{Subjective ratings.} TODO: report ease, clarity, distraction, and
-% satisfaction.
-%
-% \paragraph{Model predictions.} TODO: report frozen A/B/C predictions and the
-% selected candidates.
-%
-% \paragraph{Summary.} TODO: state what the clinic batch does and does not
-% support.
-%
+\section{Exploratory Analysis of the Clinic A0 Pilot}
+\label{sec:clinic}
+
+The community clinic tasks ask participants to find the first-visit registration floor and the Saturday registration cutoff. Both facts appear on \emph{Service Windows} (\texttt{details}). The directory also offers \emph{Clinic and Opening Arrangements} (\texttt{policies}), which lists the building closing time.
+
+\paragraph{Data Quality.}
+M1 completed two WebEyeTrack A0 runs 143~s apart at 1470$\times$835 CSS pixels, with the floor question first in both. Validation passed at 136.4~px on the first run, but both traces fell below 70\% coverage. The repeat passed at 146.2~px after a failed validation at 162.3~px. Both repeat traces qualified for gaze analysis.
+
+\paragraph{Task Performance and Navigation.}
+M1 answered the floor question correctly on both runs, first entering \texttt{details} after 7.69 and 6.88~s. For the cutoff question, M1 submitted the building closing time on both runs. The first attempt remained on the homepage. The repeat went from the homepage to \texttt{policies} and was submitted there. Table~\ref{tab:clinic-a0} reports each attempt separately.
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular}{@{}llcrrrr@{}}
+\toprule
+Run & Task & Correct & Time (s) & Details (s) & Hit (s) & Coverage \\
+\midrule
+First & Registration floor & Yes & 15.70 & 7.69 & -- & 69.7\% \\
+First & Saturday cutoff & No & 7.40 & -- & -- & 48.5\% \\
+Repeat & Registration floor & Yes & 16.29 & 6.88 & 8.01 & 95.4\% \\
+Repeat & Saturday cutoff & No & 10.84 & -- & -- & 93.7\% \\
+\bottomrule
+\end{tabular}
+\caption{Clinic A0 outcomes for two runs by M1. Time, details entry, and the first supported target hit are measured from task start. Dashes mark absent events or gaze traces excluded by the coverage gate.}
+\label{tab:clinic-a0}
+\end{table}
+
+\paragraph{Gaze Behavior.}
+The eligible repeat of the floor task first hit the target 1.13~s after entering \texttt{details}. The cutoff target could not be seen on the route taken in either attempt. The logged routes show where to investigate the cutoff error. The two runs come from one participant with repeated exposure to the same questions.
+
+\paragraph{Subjective Ratings.}
+On the seven-point scales, ease and clarity were both 4 in each run. Distraction moved from 4 to 3 and satisfaction from 4 to 5. Both open-comment fields were empty.
+
+\paragraph{Model Predictions and Follow-up.}
+The A layout passed the hard checks at both optimizer viewports. On the \texttt{details} render, Foveacast assigned 0.310\% of full-page attention to the registration-floor fact and 0.298\% to the cutoff fact ($J=-0.06863$). The optimizer used two eligible gaze attempts from M1 and generated zero candidates because the diagnosis required three distinct members per task. B0 and C remain pending. The directory is the first design element to investigate. A more explicit label such as \emph{Registration Windows and Hours} could be tested in a separate navigation comparison. The current candidate search changes the \texttt{details} layout.
+
 \section{Experimental Analysis: The Parcel Pickup Case}
 \label{sec:pickup}
 
