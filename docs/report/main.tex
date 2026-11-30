@@ -207,7 +207,7 @@ The primary behavioral measures are answer correctness and task completion time.
 
 We report paired task times by member slot and summarize the differences (B minus A). Negative time differences mean B was faster. The samples are too small for significance tests. In the exhibition case all twelve attempts were correct, so accuracy could not distinguish the versions. We use the paired observations to describe how task performance and gaze changed alongside the layout edits.
 
-Table~\ref{tab:task-summary} summarizes the six tasks. Appendix~\ref{app:detailed-results} gives the member-level and model tables.
+Table~\ref{tab:task-summary} summarizes the six tasks. Appendix~\ref{app:detailed-results} gives the additional member-level results and model scores.
 
 \begin{table}[!ht]
 \centering\small
@@ -260,7 +260,23 @@ The clinic tasks were to find the first-visit registration floor and the Saturda
 Three members completed seven WebEyeTrack sessions at 1470$\times$835 CSS pixels. A0 includes an M1 retry. Final validation errors ranged from 111.5 to 146.2 CSS pixels in A0 and from 130.0 to 139.4 in B0. Four of eight A0 traces met the gaze analysis criteria, two each from the M1 retry and M2. Five of six B0 traces met the criteria. The B0 cutoff trace from M2 had 65.4\% time coverage. The behavioral and rating comparisons use the first session per member and round. The M1 A0 retry again produced a correct floor answer and an incorrect cutoff answer.
 
 \paragraph{Task Performance and Navigation.}
-Correctness rose from 3/6 to 6/6. All three answered the floor question correctly in both rounds. Their paired time changes were $-5.29$, $-22.72$, and $+11.02$~s (median $-5.29$~s). For the cutoff, all three A0 answers gave the 12:00 building closing time, while all three B0 answers gave the correct 11:20 cutoff. No member opened \texttt{details} for the cutoff in A0. In B0, all did so, after 7.99, 10.12, and 4.92~s for M1, M2, and M3. M1 and M2 visited \texttt{policies} first on B. The table marks A0 cutoff times as times to an incorrect submission.
+Correctness rose from 3/6 to 6/6. All three answered the floor question correctly in both rounds. Their paired time changes were $-5.29$, $-22.72$, and $+11.02$~s (median $-5.29$~s). For the cutoff, all three A0 answers gave the 12:00 building closing time, while all three B0 answers gave the correct 11:20 cutoff. No member opened \texttt{details} for the cutoff in A0. In B0, all did so, after 7.99, 10.12, and 4.92~s for M1, M2, and M3. M1 and M2 visited \texttt{policies} first on B. Table~\ref{tab:clinic-a0} marks A0 cutoff times as times to an incorrect submission.
+
+\begin{table}[!ht]
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llrrrrrrr@{}}\toprule
+Task & Member & A time & B time & $\Delta$ & A details & B details & A hit & B hit \\\midrule
+Registration floor & M1 & 15.70 & 10.41 & $-5.29$ & 7.69 & 2.39 & -- & -- \\
+Registration floor & M2 & 33.21 & 10.49 & $-22.72$ & 23.29 & 3.29 & -- & 4.02 \\
+Registration floor & M3 & 3.45 & 14.47 & $+11.02$ & -- & 6.72 & -- & 7.92 \\
+Saturday cutoff & M1 & 7.40\textsuperscript{*} & 14.54 & -- & -- & 7.99 & -- & 9.01 \\
+Saturday cutoff & M2 & 22.73\textsuperscript{*} & 17.00 & -- & -- & 10.12 & -- & -- \\
+Saturday cutoff & M3 & 7.09\textsuperscript{*} & 14.52 & -- & -- & 4.92 & -- & 5.68 \\
+\bottomrule\end{tabular}
+\caption{Clinic paired development times in seconds from task start. Details and hit refer to first logged entry and first time-supported target hit. $\Delta$ uses the unrounded times for pairs with two correct answers. \textsuperscript{*}Incorrect submission. Dashes indicate unavailable events or pairs. The first A0 runs are used for all cells. On M1's A0 retry, the floor target was first hit at 8.01~s.}
+\label{tab:clinic-a0}
+\end{table}
 
 \paragraph{Gaze Behavior and Ratings.}
 The cutoff was outside the recorded route in all four A0 traces, including the retry. In B0, M1 and M3 first hit the cutoff target 1.02 and 0.77~s after entering \texttt{details}. The M2 cutoff trace was excluded by the coverage criterion. On seven-point scales, median ease and clarity moved from 4 to 5, distraction from 4 to 2, and satisfaction from 4 to 6.
@@ -278,6 +294,19 @@ All pickup sessions used a 1536$\times$730 CSS-pixel viewport. Seven \mbox{WebEy
 
 \paragraph{Task Performance and Navigation.}
 Accuracy fell from 6/6 to 5/6, with one wrong locker-zone answer on B (Table~\ref{tab:pickup-task}). The median paired time difference for storage was $-3.57$~s (range $-3.71$ to $-0.69$). The two correct locker-zone pairs changed by $-9.49$ and $+0.27$~s. Four of six pairs reached details sooner on B through the unchanged directory, including one that first visited the guide on A.
+
+\begin{table}[!ht]\centering\small
+\begin{tabular}{@{}llrrrrrrr@{}}\toprule
+Task & Slot & A time & B time & $\Delta$ & A details & B details & A hit & B hit \\\midrule
+Bulky zone & M1 & 19.83 & 10.35 & $-9.49$ & 12.55 & 3.77 & -- & -- \\
+Bulky zone & M2 & 19.51 & 7.95\textsuperscript{*} & -- & 10.12 & 2.24 & 15.24 & -- \\
+Bulky zone & M3 & 13.06 & 13.34 & $+0.27$ & 5.04 & 6.56 & 7.22 & 9.57 \\
+Storage & M1 & 13.84 & 10.13 & $-3.71$ & 4.17 & 3.02 & 6.53 & 4.89 \\
+Storage & M2 & 14.78 & 11.21 & $-3.57$ & 5.25 & 3.73 & 6.80 & 5.53 \\
+Storage & M3 & 11.83 & 11.13 & $-0.69$ & 1.64 & 3.65 & -- & 6.13 \\
+\bottomrule\end{tabular}
+\caption{Pickup timings in seconds from task start. Time ends at submission, details marks first entry to the details page, and hit marks the first supported target hit. A hits for M1 use the retry. Differences use unrounded times and require two correct answers. \textsuperscript{*}Wrong answer.}\label{tab:pickup-task}
+\end{table}
 
 \paragraph{Gaze Behavior.}
 Supported hits fell from two of three to one of three for bulky zone and rose from two of three to three of three for storage. In the two storage pairs with hits on both versions, first hits came earlier on B from task start but 0.51 and 0.25~s later from details entry. Early target share was zero in all 12 eligible attempts. Ten entered details after the 3~s window.
@@ -304,9 +333,11 @@ In the clinic, the cutoff improvement coincided with a change in route. All thre
 
 The three internal participants performed A0 before B0. Both rounds used the same questions and directory. We report paired observations descriptively. Calibration and viewport differences further limit comparisons of webcam hits with modeled attention on small AOIs. The free-viewing saliency model ranks a finite vocabulary of changes that affect the details page. Directory wording, other information architectures, and individualized layouts need separate evaluation. Appendix~\ref{app:limitations-detail} expands on measurement, evaluation, and the design scope.
 
+
 \section{Conclusion}
 
 GazeCraft supported two concrete design decisions: moving key facts higher on the parcel pickup page and identifying the clinic directory as the place to investigate the registration-cutoff error. In the paired development runs, both exhibition tasks and the parcel storage task were faster on B. The clinic cutoff rose from zero to three correct answers as all three members reached the target page. The clinic floor and pickup locker-zone timings varied across members. Repeated exposure and fixed A-to-B order limit causal interpretation. The frozen exhibition and pickup C layouts increased model-predicted target attention. Together, the cases demonstrate the value of reviewing layout geometry, navigation, and answer correctness alongside predicted saliency.
+
 
 \section*{Author Contribution Statement}
 
@@ -469,35 +500,6 @@ Edit cost & 0 & 0.50 & 0 & 0.50 \\
 Objective $J$ & $-0.09955$ & $-0.10228$ & $-0.09228$ & $-0.10151$ \\
 \bottomrule\end{tabular}
 \caption{Frozen model outputs. The first two columns compare A with its selected edit. The last two compare B with its selected edit. The cost resets to zero when B becomes the parent.}\label{tab:model}
-\end{table}
-
-\begin{table}[!htbp]
-\centering\small
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}llrrrrrrr@{}}\toprule
-Task & Member & A time & B time & $\Delta$ & A details & B details & A hit & B hit \\\midrule
-Registration floor & M1 & 15.70 & 10.41 & $-5.29$ & 7.69 & 2.39 & -- & -- \\
-Registration floor & M2 & 33.21 & 10.49 & $-22.72$ & 23.29 & 3.29 & -- & 4.02 \\
-Registration floor & M3 & 3.45 & 14.47 & $+11.02$ & -- & 6.72 & -- & 7.92 \\
-Saturday cutoff & M1 & 7.40\textsuperscript{*} & 14.54 & -- & -- & 7.99 & -- & 9.01 \\
-Saturday cutoff & M2 & 22.73\textsuperscript{*} & 17.00 & -- & -- & 10.12 & -- & -- \\
-Saturday cutoff & M3 & 7.09\textsuperscript{*} & 14.52 & -- & -- & 4.92 & -- & 5.68 \\
-\bottomrule\end{tabular}
-\caption{Clinic paired development times in seconds from task start. Details and hit refer to first logged entry and first time-supported target hit. $\Delta$ uses the unrounded times for pairs with two correct answers. \textsuperscript{*}Incorrect submission. Dashes indicate unavailable events or pairs. The first A0 runs are used for all cells. On M1's A0 retry, the floor target was first hit at 8.01~s.}
-\label{tab:clinic-a0}
-\end{table}
-
-\begin{table}[!htbp]\centering\small
-\begin{tabular}{@{}llrrrrrrr@{}}\toprule
-Task & Slot & A time & B time & $\Delta$ & A details & B details & A hit & B hit \\\midrule
-Bulky zone & M1 & 19.83 & 10.35 & $-9.49$ & 12.55 & 3.77 & -- & -- \\
-Bulky zone & M2 & 19.51 & 7.95\textsuperscript{*} & -- & 10.12 & 2.24 & 15.24 & -- \\
-Bulky zone & M3 & 13.06 & 13.34 & $+0.27$ & 5.04 & 6.56 & 7.22 & 9.57 \\
-Storage & M1 & 13.84 & 10.13 & $-3.71$ & 4.17 & 3.02 & 6.53 & 4.89 \\
-Storage & M2 & 14.78 & 11.21 & $-3.57$ & 5.25 & 3.73 & 6.80 & 5.53 \\
-Storage & M3 & 11.83 & 11.13 & $-0.69$ & 1.64 & 3.65 & -- & 6.13 \\
-\bottomrule\end{tabular}
-\caption{Pickup timings in seconds from task start. Time ends at submission, details marks first entry to the details page, and hit marks the first supported target hit. A hits for M1 use the retry. Differences use unrounded times and require two correct answers. \textsuperscript{*}Wrong answer.}\label{tab:pickup-task}
 \end{table}
 
 \begin{table}[!htbp]\centering\small
