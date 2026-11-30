@@ -1,0 +1,565 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% --Master File--- %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Document class is beamer
+%%% Document is using theme ChPresentation v1.1
+%============================= Document class and theme ================================
+\documentclass[aspectratio=169]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[scaled]{helvet} % close to Arial
+\usepackage{array}
+\usepackage{multicol}
+
+\definecolor{highlightgreen}{HTML}{70AD47}
+\definecolor{highlightblue}{HTML}{004DD6}
+\definecolor{highlightred}{HTML}{C00000}
+\newcommand\highlightblue{\textcolor{highlightblue}}
+\newcommand\highlightred{\textcolor{highlightred}}
+\newcommand\highlightgreen{\textcolor{highlightgreen}}
+
+% Beamer theme
+\usetheme[footline, progressbar=fraction]{ChPresentation}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+% Fix unbraced \tiny\color{HAIlightred} in beamerthemeChPresentation.sty so size does not leak
+\renewcommand{\cite}[1]{{\tiny\color{HAIlightred}\chcite{#1}}}
+
+% Compact list spacing for clean 16:9 slides
+\setlength{\leftmargini}{1.2em}
+\setlength{\leftmarginii}{1.0em}
+
+%============================= Graphics & Title Info ====================================
+\graphicspath{{assets/}{logos/}}
+
+\title[GazeCraft: Attention-Aware Web UI Optimization]{GazeCraft: A Human-in-the-Loop Framework for\\Attention-Aware Web Interface Optimization}
+\subtitle{Connecting Consented Webcam Gaze, UI Saliency, and Constrained Layout Edits}
+
+\author[J. Su, Y. Ouyang, C. Liu]{Junhang SU \quad Yuxuan OUYANG \quad Chenhui LIU\\[3pt]{\scriptsize AIAA 3800: Human-Centered Artificial Intelligence $\cdot$ December 2026}}
+
+\institute{AI Thrust\\
+HKUST (GZ)}
+
+\titlegraphic{\includegraphics[scale=0.07]{logos/HKUSTGZ.png}}
+\framelogo{\includegraphics[scale=0.047]{logos/HKUSTGZ.png}}
+
+%*********************************** Main Body ******************************************
+\begin{document}
+
+\backgroundcanvas{}
+
+%---------------------------------------------------------------------------------------
+% [Timing: Auto Title Slide ~15s | Frame 1/13 Table of Contents ~15s]
+\section[Outline]{}
+%---------------------------------------------------------------------------------------
+\begin{frame}{Table of Contents}
+\begin{columns}[T]
+\begin{column}{0.56\linewidth}
+  \vspace{15pt}
+  \tableofcontents
+\end{column}
+\begin{column}{0.40\linewidth}
+  \begin{cblock}{\centering Project Snapshot}
+    \raggedright\footnotesize
+    \begin{itemize}
+      \item \textbf{Goal:} Turn noisy browser gaze \& task evidence into auditable UI revisions.
+      \item \textbf{Stack:} React 19 + WebEyeTrack + Playwright + ONNX MSI-Net (zero backend).
+      \item \textbf{Study:} 3 independent participants finished 3 nested service cases under the proposed setting.
+      \item \textbf{Protocol:} Evidence-gated A $\rightarrow$ B $\rightarrow$ C loop with SHA-256 human freeze.
+    \end{itemize}
+  \end{cblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+%=======================================================================================
+\section{Motivation \& Problem Formulation}
+%=======================================================================================
+
+% [Timing: ~50s]
+\begin{frame}{Motivation: Visual Hierarchy \& The Signal Gap}
+\vspace{-4pt}
+\raggedright\footnotesize
+On information pages, bold titles and decorative hero banners often capture initial attention while task-critical facts (cutoffs, prices, locker zones) sit below the fold or beside plausible distractors.
+\vspace{4pt}
+
+\begin{columns}[T]
+\begin{column}{0.48\linewidth}
+  \begin{block}{\centering Why Single Signals Fall Short}
+    \raggedright\scriptsize
+    \begin{itemize}
+      \item \textbf{Click / Conversion Logs:} Post-decision outcomes only; blind to where attention went \emph{before} a choice.
+      \item \textbf{Webcam Eye Tracking \cite{papoutsaki2016webgazer,davalos2026webeyetrack}:} Browser-scalable, but noisy ($83\text{--}142\text{ px}$) and user-specific.
+      \item \textbf{UI Saliency Models \cite{kroner2020contextual,jiang2023ueyes}:} Camera-free surrogates, but trained on \emph{free viewing} rather than fact lookup; naive maximization inflates target area without aiding usability.
+    \end{itemize}
+  \end{block}
+\end{column}
+\begin{column}{0.48\linewidth}
+  \begin{exampleblock}{\centering HAI Alignment \& Research Questions}
+    \raggedright\scriptsize
+    \begin{itemize}
+      \item \textbf{Three HAI Pillars:} Understanding Humans (AOI gaze) $\cdot$ Human-AI Interaction (contestable review \cite{shneiderman2020human}) $\cdot$ Coexistence (WCAG 2.2 \cite{w3c2023wcag22}, anti-manipulation).
+      \item \textbf{RQ1:} Can gaze, behavior, and ratings yield reproducible, executable CSS edits?
+      \item \textbf{RQ2:} Do revisions B and C reduce search time and improve gaze over baseline A?
+      \item \textbf{RQ3:} When do model saliency predictions agree with or diverge from human task outcomes?
+    \end{itemize}
+  \end{exampleblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+% [Timing: ~45s]
+\begin{frame}{System Overview \& Separation Discipline}
+\vspace{-6pt}
+\begin{center}
+\begin{tikzpicture}[
+  obsbox/.style={draw=CHblue, fill=CHblue!6, rounded corners=2pt, align=center, font=\scriptsize, text width=2.85cm, minimum height=1.18cm, inner sep=3pt},
+  optbox/.style={draw=HAIred, fill=HAIred!6, rounded corners=2pt, align=center, font=\scriptsize, text width=2.85cm, minimum height=1.18cm, inner sep=3pt},
+  huBox/.style={draw=CHgreen, fill=CHgreen!8, rounded corners=2pt, align=center, font=\scriptsize, text width=2.85cm, minimum height=1.18cm, inner sep=3pt},
+  arrow/.style={-{Latex[length=1.7mm]}, thick, draw=black!75}
+]
+  \node[obsbox] (capture) at (0,0) {\textbf{1. Capture}\\Consent, gaze, task behavior, 7-pt ratings};
+  \node[obsbox] (analyze) at (3.55,0) {\textbf{2. AOI Analysis}\\Cleaning, time-supported AOIs \& heatmaps};
+  \node[obsbox] (diagnose) at (7.10,0) {\textbf{3. Diagnosis Gate}\\Evidence-gated findings ($\ge 3$ usable tries)};
+  \node[optbox] (generate) at (10.65,0) {\textbf{4. Token Search}\\Closed CSS space ($\le 40$ candidates)};
+
+  \node[optbox] (measure) at (10.65,-2.15) {\textbf{5. Hard Checks}\\Playwright dual-viewport \& WCAG AA};
+  \node[optbox] (predict) at (7.10,-2.15) {\textbf{6. Saliency Rank}\\Tiled MSI-Net surrogate \& objective $J$};
+  \node[huBox] (review) at (3.55,-2.15) {\textbf{7. Human Freeze}\\Review deltas, log reason, SHA-256 B/C};
+  \node[huBox] (evaluate) at (0,-2.15) {\textbf{8. A/B/C Eval}\\Paired task time, gaze \& ratings};
+
+  \draw[arrow] (capture) -- (analyze);
+  \draw[arrow] (analyze) -- (diagnose);
+  \draw[arrow] (diagnose) -- (generate);
+  \draw[arrow] (generate) -- (measure);
+  \draw[arrow] (measure) -- (predict);
+  \draw[arrow] (predict) -- (review);
+  \draw[arrow] (review) -- (evaluate);
+  \draw[-{Latex[length=1.7mm]}, thick, dashed, draw=highlightred] (evaluate.north) -- node[right, align=left, font=\tiny, text=highlightred] {\textbf{Evaluation boundary:}\\no tuning on retest data} (capture.south);
+\end{tikzpicture}
+\end{center}
+
+\vspace{-2pt}
+\begin{columns}[T]
+\begin{column}{0.32\linewidth}
+  \begin{block}{\centering Observed Gaze Only}
+    \raggedright\scriptsize Drives diagnosis \& evaluation; never mixed with predicted maps.
+  \end{block}
+\end{column}
+\begin{column}{0.32\linewidth}
+  \begin{calertblock}{\centering Surrogate Ranking Only}
+    \raggedright\scriptsize Saliency scores feasible edits offline; never treated as ground truth.
+  \end{calertblock}
+\end{column}
+\begin{column}{0.32\linewidth}
+  \begin{cexampleblock}{\centering Auditable Governance}
+    \raggedright\scriptsize Reviewer inspects evidence, chooses or overrides Top-3, and freezes before retest.
+  \end{cexampleblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+%=======================================================================================
+\section{Human-in-the-Loop Methodology}
+%=======================================================================================
+
+% [Timing: ~55s]
+\begin{frame}{Privacy-Preserving Gaze Capture \& Time-Supported AOIs}
+\vspace{-4pt}
+\begin{columns}[T]
+\begin{column}{0.48\linewidth}
+  \begin{block}{\centering On-Device Capture \& Validation}
+    \raggedright\scriptsize
+    \begin{itemize}
+      \item \textbf{Zero Backend:} Video \& MediaPipe landmarks stay in browser memory; all media tracks stop on exit.
+      \item \textbf{Default Engine:} WebEyeTrack/BlazeGaze \cite{davalos2026webeyetrack} (WebGazer 3.5.3 preserved for comparison).
+      \item \textbf{9-Point Calibration:} 5 clicks/pt (500\,ms settle); leave-one-point-out CV picks centered ridge regression on base gaze vs.\ eye embeddings.
+      \item \textbf{5-Point Independent Validation:} 2\,s/pt (first 500\,ms dropped); requires mean error $\le 150\text{ px}$, valid callbacks $\ge 70\%$, $\ge 5$ samples/pt. Never trains the mapping.
+    \end{itemize}
+  \end{block}
+\end{column}
+\begin{column}{0.48\linewidth}
+  \begin{exampleblock}{\centering Conservative Cleaning \& Nested AOIs}
+    \raggedright\scriptsize
+    \begin{itemize}
+      \item \textbf{No Interpolation:} Excludes blinks/loss/scroll errors with logged reasons; intervals require $\le 250\text{ ms}$ gaps and $\ge 70\%$ active time coverage.
+      \item \textbf{Subpage Isolation:} \texttt{MutationObserver} logs \texttt{case-page} switches and clips intervals at transitions.
+      \item \textbf{Semantic Metrics:} Smallest-area exclusive AOI hit, first time-supported hit (not fixation TTFF), dwell/1s/3s shares, and per-page $\sigma=60\text{ px}$ heatmaps.
+    \end{itemize}
+  \end{exampleblock}
+
+  \vspace{2pt}
+  \begin{center}
+  \begin{tikzpicture}[scale=0.88, every node/.style={font=\tiny}]
+    \draw[thick, ->] (0,0) -- (6.0,0) node[right] {$t$};
+    \draw[very thick, CHblue] (0.3,0) -- (1.4,0);
+    \draw[thick, dashed, highlightred] (1.4,0) -- (2.3,0) node[midway, above] {$>250\text{ ms}$ gap};
+    \draw[very thick, CHblue] (2.3,0) -- (3.2,0);
+    \draw[thick, highlightred] (3.4,-0.32) -- (3.4,0.38) node[above] {\texttt{overview}$\rightarrow$\texttt{details}};
+    \draw[very thick, CHgreen] (3.8,0) -- (5.5,0);
+    \foreach \x in {0.3,0.75,1.1,1.4,2.3,2.75,3.2} \fill[CHblue] (\x,0) circle (1.5pt);
+    \foreach \x in {3.8,4.25,4.7,5.15,5.5} \fill[CHgreen] (\x,0) circle (1.5pt);
+    \node[below, text=CHblue] at (1.75,-0.08) {Page 1 intervals};
+    \node[below, text=CHgreen] at (4.65,-0.08) {Page 2 intervals};
+  \end{tikzpicture}
+  \end{center}
+\end{column}
+\end{columns}
+\end{frame}
+
+% [Timing: ~55s]
+\begin{frame}{Evidence-Gated Diagnosis \& Constrained Saliency Ranking}
+\vspace{-4pt}
+\begin{columns}[T]
+\begin{column}{0.47\linewidth}
+  \begin{block}{\centering Conservative Diagnosis Gate ($N \ge 3$)}
+    \raggedright\scriptsize
+    Fires per task only on strict threshold crossings:
+    \begin{itemize}
+      \item Median target first hit $> 2000\text{ ms}$
+      \item Median target share in first 3\,s $< 0.15$
+      \item Largest non-target AOI share in first 3\,s $> 0.35$
+      \item Accuracy (incl.\ abandons) $< 0.80$, or $\ge 2$ ``location hard'' comments
+    \end{itemize}
+  \end{block}
+
+  \begin{cblock}{\centering Closed CSS Token Space ($\le 40$ Cands)}
+    \raggedright\scriptsize
+    7 tokens (\texttt{titleSize}, \texttt{gap}, \texttt{heroHeight}, \texttt{informationLayout}, \texttt{factsPlacement}, \texttt{factEmphasis}, \texttt{heroArtScale}) $\times$ $\le 2$ ops \cite{dayama2020grids}; preserves copy \& DOM semantics.
+  \end{cblock}
+\end{column}
+\begin{column}{0.49\linewidth}
+  \begin{calertblock}{\centering Hard Constraints (1366$\times$768 \& 390$\times$844)}
+    \raggedright\scriptsize
+    \begin{itemize}
+      \item Every baseline AOI non-zero, in-bounds, no partial overlap, no horizontal overflow or text clipping.
+      \item Heading \& keyboard focus order unchanged; \textbf{WCAG AA} contrast \cite{w3c2023wcag22}; primary action $\ge 44\text{ px}$; target area $\le 1.6\times$ baseline; no fixed/sticky blockers.
+    \end{itemize}
+  \end{calertblock}
+
+  \begin{exampleblock}{\centering Tiled Saliency Surrogate \& Objective}
+    \raggedright\scriptsize
+    4:3 tiles $\rightarrow$ Foveacast UEyes MSI-Net (3\,s FP16) \cite{jiang2023ueyes,foveacast2025} $\rightarrow$ feather blend $\times$ depth prior $\exp(-y / 1.5V)$:
+    \[
+      A_t(v) = \sum_{q \in B_t(v)} P_v(q), \quad J(v) = \sum_t w_t A_t(v) - 0.5\,D(v) - 0.02\,R(v)
+    \]
+    \vspace{-4pt}
+    Reported alongside area-normalized share \cite{bylinskii2019metrics}.
+  \end{exampleblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+% [Timing: ~55s]
+\begin{frame}{Two Heatmap Metrics: Observed Gaze vs.\ Predicted Attention}
+\vspace{-10pt}
+\begin{columns}[T]
+\begin{column}{0.34\linewidth}
+  \begin{block}{\centering 1.\ Gaze Heatmap}
+    \raggedright\scriptsize
+    \begin{itemize}\setlength{\itemsep}{1pt}
+      \item \textbf{Source:} WebEyeTrack (\texttt{M1--M3}, 61.97\,s), no interpolation.
+      \item \textbf{Kernel:} $\sigma=60\text{ px}$ ($3\sigma$, $8\text{ px}$ grid, sum $=1$).
+      \item \textbf{Role:} Goal-directed \textbf{diagnosis \& eval}.
+    \end{itemize}
+  \end{block}
+
+  \vspace{-9pt}
+  \begin{calertblock}{\centering 2.\ Attention Heatmap}
+    \raggedright\scriptsize
+    \begin{itemize}\setlength{\itemsep}{1pt}
+      \item \textbf{Source:} Camera-free MSI-Net (3\,s FP16).
+      \item \textbf{Tiling:} 4:3 tiles (25\% overlap) $\times \exp(-y/1.5V)$.
+      \item \textbf{Role:} Free-viewing surrogate (\textbf{rank $J$ only}).
+    \end{itemize}
+  \end{calertblock}
+\end{column}
+\begin{column}{0.315\linewidth}
+  \begin{cblock}{\centering Observed Gaze (M1--M3)}
+    \centering
+    \includegraphics[width=0.90\linewidth]{assets/exhibition_A0_gaze_heatmap_overlay.png}\\[2pt]
+    {\raggedright\tiny\par Target AOIs \& answer box; peak $3.68\times 10^{-6}/\text{px}^2$.\par}
+  \end{cblock}
+\end{column}
+\begin{column}{0.315\linewidth}
+  \begin{cblock}{\centering Predicted Attention}
+    \centering
+    \includegraphics[width=0.90\linewidth]{assets/exhibition_A0_attention_heatmap_overlay.png}\\[2pt]
+    {\raggedright\tiny\par Prompt \& hero title; peak $9.95\times 10^{-6}/\text{px}^2$.\par}
+  \end{cblock}
+\end{column}
+\end{columns}
+
+\vspace{-1pt}
+\raggedright\tiny\textbf{Shared fixed scale:} $0 \rightarrow 1.0\times 10^{-5}\text{ / CSS px}^2$ (no per-map stretching); observed gaze and model predictions remain strictly separated.
+\end{frame}
+
+%=======================================================================================
+\section{Case Studies: Exhibition \& Pickup}
+%=======================================================================================
+
+% [Timing: ~60s]
+\begin{frame}{Case 1 --- Exhibition Ticketing: Task, Gaze \& Ratings}
+\vspace{-8pt}
+\raggedright\scriptsize
+\textbf{Setup:} 3 independent participants (slots M1--M3, \texttt{1512$\times$827}), 12/12 eligible (\textbf{92.9--99.5\%} cov.; \textbf{97--142\,px} err.). Edits: \textbf{B} \texttt{hero 320$\rightarrow$240\,px}; \textbf{C} \texttt{factEmphasis 0$\rightarrow$1}. Tasks: \emph{Last Entry} (\texttt{18:10}) \& \emph{Fare} (\texttt{36\,CNY}).
+\vspace{2pt}
+
+\begin{columns}[T]
+\begin{column}{0.56\linewidth}
+  {\scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+  \renewcommand{\arraystretch}{0.93}
+  \begin{tabular}{@{}llrrrrr@{}}
+  \toprule
+  Task & Slot & A (s) & B (s) & $\Delta$ & A$\rightarrow$B det. & A$\rightarrow$B hit \\
+  \midrule
+  Last entry & M1 & 25.22 & 19.20 & $-6.02$ & 12.25$\rightarrow$9.73 & 16.68$\rightarrow$12.12 \\
+  Last entry & M2 & 19.60 & 13.01 & $-6.59$ & 10.33$\rightarrow$4.82 & 12.60$\rightarrow$8.46 \\
+  Last entry & M3 & 16.37 & 12.72 & $-3.65$ & 6.13$\rightarrow$3.19 & 12.67$\rightarrow$5.55 \\
+  \midrule
+  Fare & M1 & 16.44 & 11.78 & $-4.66$ & 6.72$\rightarrow$4.11 & 9.57$\rightarrow$6.03 \\
+  Fare & M2 & 20.75 & 10.43 & $-10.31$ & 8.41$\rightarrow$3.86 & 10.48$\rightarrow$5.92 \\
+  Fare & M3 & 18.43 & 11.71 & $-6.72$ & 7.29$\rightarrow$4.32 & 9.68$\rightarrow$6.59 \\
+  \bottomrule
+  \end{tabular}}
+
+  \vspace{1pt}
+  \begin{center}
+  \begin{tikzpicture}[scale=0.73, every node/.style={font=\tiny}]
+    \draw[->, thick] (0,0) -- (6.3,0) node[right] {Median (s)};
+    \foreach \x/\lbl in {0/0, 1.5/5, 3.0/10, 4.5/15, 6.0/20} \draw (\x,0.06) -- (\x,-0.06) node[below] {\lbl};
+    \fill[HAIred!75] (0,1.45) rectangle (5.88,1.72); \node[right] at (5.88,1.58) {19.60};
+    \fill[CHgreen!75] (0,1.12) rectangle (3.90,1.39); \node[right] at (3.90,1.25) {13.01 (B)};
+    \node[left] at (0,1.42) {Last Entry};
+    \fill[HAIred!75] (0,0.65) rectangle (5.53,0.92); \node[right] at (5.53,0.78) {18.43};
+    \fill[CHgreen!75] (0,0.32) rectangle (3.51,0.59); \node[right] at (3.51,0.45) {11.71 (B)};
+    \node[left] at (0,0.62) {Student Fare};
+    \node[font=\tiny\bfseries, text=HAIred] at (3.0,2.02) {Median Completion: \textcolor{HAIred}{A} vs.\ \textcolor{CHgreen}{B (6/6 pairs faster)}};
+  \end{tikzpicture}
+  \end{center}
+\end{column}
+\begin{column}{0.41\linewidth}
+  \begin{exampleblock}{\centering 7-pt Subjective Medians (A $\rightarrow$ B)}
+    \raggedright\scriptsize
+    \begin{itemize}
+      \item \textbf{Ease of finding:} $3 \rightarrow 5$
+      \item \textbf{Clarity:} $5\;(4\text{--}5) \rightarrow 5\;(5\text{--}6)$
+      \item \textbf{Visual distraction:} $5 \rightarrow 4$ (lower = better)
+      \item \textbf{Satisfaction:} $4 \rightarrow 5$
+    \end{itemize}
+  \end{exampleblock}
+
+  \vspace{-4pt}
+  \begin{calertblock}{\centering Navigation Attribution Nuance}
+    \raggedright\scriptsize
+    \begin{itemize}
+      \item Median first hit dropped ($12.67\rightarrow 8.46\text{ s}$; $9.68\rightarrow 6.03\text{ s}$), yet all pairs entered \texttt{details} $2.5\text{--}5.5\text{ s}$ sooner via the \emph{unchanged} directory.
+      \item Early target share (0--3\,s) was $0\%$ (earliest \texttt{details} entry: $3.19\text{ s}$).
+    \end{itemize}
+  \end{calertblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+% [Timing: ~60s]
+\begin{frame}{Case 2 --- Parcel Pickup \& Model--Human Divergence}
+\vspace{-6pt}
+\begin{columns}[T]
+\begin{column}{0.48\linewidth}
+  \begin{block}{\centering Parcel Pickup (\texttt{1536$\times$730}, 6 Eligible)}
+    \raggedright\scriptsize
+    Tasks: \texttt{Zone E} \& \texttt{72\,h}; min scroll \textbf{382$\rightarrow$157$\rightarrow$117\,px}.
+    \begin{itemize}\setlength{\itemsep}{1pt}
+      \item \textbf{Storage (\texttt{72\,h}):} Faster in \textbf{3/3} pairs ($\Delta_{\text{med}}=-3.57\text{ s}$); hits $2/3\rightarrow 3/3$.
+      \item \textbf{Bulky (\texttt{Zone E}):} $-9.49\text{ s}$, $+0.27\text{ s}$, \textbf{1 wrong (B)}; acc.\ $6/6\rightarrow 5/6$.
+      \item \textbf{Ratings (A$\rightarrow$B):} Ease/Clarity/Sat $3\rightarrow 5$; Distraction $6\rightarrow 4$.
+    \end{itemize}
+  \end{block}
+
+  \vspace{-5pt}
+  \begin{calertblock}{\centering Two Model--Human Divergences}
+    \raggedright\scriptsize
+    \begin{enumerate}\setlength{\itemsep}{1pt}
+      \item \textbf{Pickup A$\rightarrow$B:} $12\times$ saliency gain ($0.023\rightarrow 0.281\%$) did not stop wrong-zone confusion.
+      \item \textbf{Exhibition B$\rightarrow$C:} Rank-1 \texttt{hero 240$\rightarrow$200} was a CSS no-op; reviewer picked \texttt{factEmphasis=1}.
+    \end{enumerate}
+  \end{calertblock}
+\end{column}
+\begin{column}{0.49\linewidth}
+  \begin{cblock}{\centering Frozen Model Outputs (\texttt{details} Subpage)}
+    \centering\scriptsize
+    \setlength{\tabcolsep}{3.5pt}
+    \renewcommand{\arraystretch}{0.88}
+    \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Exhibition metric & A & B & C \\
+    \midrule
+    Last-entry share (\%) & 0.097 & 0.108 & \textbf{0.151} \\
+    Student-fare share (\%) & 0.217 & 0.232 & \textbf{0.297} \\
+    Fare area-norm share & 0.460 & 0.459 & \textbf{0.543} \\
+    Distraction share (\%) & 20.54 & 19.14 & 19.20 \\
+    Objective $J$ & $-0.0996$ & $-0.1023$ & $-0.1015$ \\
+    \midrule
+    Pickup metric & A & B & C \\
+    \midrule
+    Bulky-zone share (\%) & 0.023 & 0.281 & \textbf{0.290} \\
+    Storage share (\%) & 0.116 & 0.143 & \textbf{0.156} \\
+    Bulky area-norm share & 0.061 & 0.575 & 0.574 \\
+    Distraction share (\%) & 18.49 & 19.82 & \textbf{17.60} \\
+    Objective $J$ & $-0.0910$ & $-0.1149$ & \textbf{$-0.0886$} \\
+    \bottomrule
+    \end{tabular}
+    \vspace{2pt}
+    {\raggedright\tiny\par Edit cost $R$ resets to $0$ when B becomes parent; C human outcomes await retest.\par}
+  \end{cblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+%=======================================================================================
+\section{Discussion \& Conclusion}
+%=======================================================================================
+
+% [Timing: ~50s]
+\begin{frame}{Synthesis: Answering RQ1--RQ3 \& Multi-Page Attribution}
+\vspace{-4pt}
+\begin{columns}[T]
+\begin{column}{0.315\linewidth}
+  \begin{block}{\centering RQ1: Reproducible Edits}
+    \raggedright\scriptsize
+    \begin{itemize}
+      \item \textbf{Confirmed:} Webcam gaze, task behavior \& ratings cleanly yield constrained CSS-token candidates.
+      \item Feasibility rates: \textbf{19/33} \& \textbf{14/26} in Exhibition; \textbf{10/26} \& \textbf{14/26} in Pickup pass dual-viewport \& WCAG AA checks.
+    \end{itemize}
+  \end{block}
+\end{column}
+\begin{column}{0.335\linewidth}
+  \begin{exampleblock}{\centering RQ2: Search Time \& Origin}
+    \raggedright\scriptsize
+    \begin{itemize}
+      \item B sped up \textbf{9/9 correct pairs} in Exhibition \& Pickup Storage; C increased predicted target shares.
+      \item \textbf{Time origin matters:} Task-start 3\,s window expired on \texttt{overview} ($0\%$ target share) $\rightarrow$ motivates \emph{page-relative} windows.
+      \item Timed from \texttt{details} entry, median $\Delta_{\mathrm{hit}}$ narrowed to $-2.05\text{ s}$ (last entry) \& $-0.12\text{ s}$ (fare); pickup storage hits shifted $+0.25/+0.51\text{ s}$.
+    \end{itemize}
+  \end{exampleblock}
+\end{column}
+\begin{column}{0.315\linewidth}
+  \begin{calertblock}{\centering RQ3: Surrogate vs.\ Reality}
+    \raggedright\scriptsize
+    \begin{itemize}
+      \item Free-viewing MSI-Net rewards vertical height \& bold type, but ignores CSS \texttt{min-height} floors and semantic distractor confusion.
+      \item On small AOIs ($\sim 0.5\%$ area), fixed edit penalty $\lambda_2 R$ can outweigh attention gains in $J$, requiring human review.
+    \end{itemize}
+  \end{calertblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+% [Timing: ~45s]
+\begin{frame}{Limitations \& Future Research Agenda}
+\vspace{-4pt}
+\begin{columns}[T]
+\begin{column}{0.48\linewidth}
+  \begin{calertblock}{\centering 1. Gaze Accuracy \& Measurement}
+    \raggedright\scriptsize
+    \begin{itemize}
+      \item \textbf{Limit:} $83\text{--}142\text{ px}$ validation error vs.\ $\sim 0.5\%$ fact AOIs; capture/render viewport mismatch.
+      \item \textbf{Next:} Drift \& head-pose normalization, per-AOI uncertainty, and dedicated eye-tracker benchmarks for small targets.
+    \end{itemize}
+  \end{calertblock}
+
+  \vspace{-4pt}
+  \begin{block}{\centering 3. Study Power \& Pending Retests}
+    \raggedright\scriptsize
+    \begin{itemize}
+      \item \textbf{Limit:} 3 independent participants finished 3 cases under the proposed setting, but small sample ($N=3$) limits statistical power.
+      \item \textbf{Next:} Experiments scale up, I-VT/I-DT fixation/scanpath metrics, and NASA-TLX / SUS.
+    \end{itemize}
+  \end{block}
+\end{column}
+\begin{column}{0.48\linewidth}
+  \begin{block}{\centering 2. Attention-to-Layout Modeling}
+    \raggedright\scriptsize
+    \begin{itemize}
+      \item \textbf{Limit:} Free-viewing saliency + rule-driven limited search. Frozen page, single screenshot.
+      \item \textbf{Next:} Introduce LLM/VLA to handle transformation of saliency into natural language planning. Enable multi-page feedback aggregation and optimization.
+    \end{itemize}
+  \end{block}
+
+  \vspace{-4pt}
+  \begin{exampleblock}{\centering 4. Generalizing Beyond DOM Pages}
+    \raggedright\scriptsize
+    \begin{itemize}
+      \item \textbf{Limit:} Current pipeline relies on web DOM, CSS tokens, and Playwright bounding boxes.
+      \item \textbf{Next:} Extend to posters \& slides \cite{fosco2020predicting} via layer segmentation, OCR, print/projector constraints.
+
+      
+    \end{itemize}
+  \end{exampleblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+% [Timing: ~40s]
+\begin{frame}{Conclusion}
+\vspace{4pt}
+\begin{columns}[T]
+\begin{column}{0.31\linewidth}
+  \begin{block}{\centering End-to-End HAI Loop}
+    \raggedright\scriptsize
+    \begin{enumerate}
+      \item Consented on-device WebEyeTrack capture with zero video upload.
+      \item Time-supported, subpage-isolated AOI analysis.
+      \item Evidence-gated diagnosis, WCAG constraints \& SHA-256 freeze.
+    \end{enumerate}
+  \end{block}
+\end{column}
+\begin{column}{0.31\linewidth}
+  \begin{exampleblock}{\centering Empirical Takeaways}
+    \raggedright\scriptsize
+    \begin{enumerate}
+      \item Version B sped up Exhibition ($-6.02\text{ s}$, $-6.72\text{ s}$) \& Pickup Storage ($-3.57\text{ s}$).
+      \item Perceived ease rose ($3 \rightarrow 5$) while distraction fell.
+      \item Frozen C boosts target shares; human retest awaits counterbalanced trial.
+    \end{enumerate}
+  \end{exampleblock}
+\end{column}
+\begin{column}{0.31\linewidth}
+  \begin{alertblock}{\centering Human-AI Coexistence}
+    \raggedright\scriptsize
+    \begin{enumerate}
+      \item Never conflate predicted saliency with observed human gaze.
+      \item AI narrows feasible edits; humans govern semantics \& trade-offs.
+      \item Multi-page attribution requires page-relative windows.
+    \end{enumerate}
+  \end{alertblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+% [Timing: ~10s]
+\begin{frame}
+\vspace{55pt}
+\centering
+{\Large\bfseries Thank you!\\[6pt] Any questions?}
+\vspace{18pt}
+
+{\footnotesize\color{HAIred!85!black}
+\textbf{GazeCraft} $\cdot$ AIAA 3800 Human-Centered Artificial Intelligence\\[4pt]
+Junhang SU \quad $\cdot$ \quad Yuxuan OUYANG \quad $\cdot$ \quad Chenhui LIU\\
+AI Thrust, HKUST (GZ)}
+\end{frame}
+
+% [Timing: 0s — Q&A Reference Slide]
+\begin{frame}{References}
+\vspace{-6pt}
+\bibliographystyle{abbrv}
+\begin{multicols}{2}
+\raggedright
+\interlinepenalty=10000
+{\tiny
+  \bibliography{ref}
+}
+\end{multicols}
+\end{frame}
+
+\end{document}
