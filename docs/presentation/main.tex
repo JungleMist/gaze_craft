@@ -1,6 +1,6 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% --Master File--- %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Revised first five pages integrated with upstream 569c44a (2026-12-01).
-%%% Build: tectonic -X compile main.tex (includes bibliography passes).
+%%% Revised six-page opening with the approved December 2 speaking script.
+%%% Build: python docs/presentation/build.py (preserves teammate PDF pages).
 %%% Requires: beamerthemeChPresentation.sty, logos/HKUSTGZ.png,
 %%%           assets/exhibition-details.png, assets/calibration-screen.png,
 %%%           assets/validation-screen.png
@@ -116,39 +116,53 @@ HKUST (GZ)}
 %---------------------------------------------------------------------------------------
 % 3 -- Motivation  (2/13), target 45s
 %---------------------------------------------------------------------------------------
-\begin{frame}{Motivation: A Visitor's Lookup Task}
+\begin{frame}{Motivation: Layout Guides the Search}
+\noindent{\small The same information can be \textbf{easy to find} or \textbf{easy to miss}.}\par
+\vspace{3pt}
 \begin{columns}[T]
-\begin{column}{0.54\linewidth}
-  \centering
-  \begin{tikzpicture}
-    \node[anchor=south west, inner sep=0] (shot) at (0,0)
-      {\includegraphics[height=57mm]{assets/exhibition-details.png}};
-    \begin{scope}[x={(shot.south east)},y={(shot.north west)}]
-      % closing time (middle column) -- plausible distractor
-      \draw[black!45, line width=0.9pt, rounded corners=1.5pt]
-        (0.655,0.263) rectangle (0.733,0.337);
-      % last entry time (right column) -- the task target
-      \draw[highlightred, line width=1.1pt, rounded corners=1.5pt]
-        (0.808,0.263) rectangle (0.894,0.337);
-    \end{scope}
-  \end{tikzpicture}\\[3pt]
-  {\footnotesize\textbf{\textcolor{highlightred}{Last entry 18:10}}\quad\textcolor{black!55}{Closing 19:00}}
-\end{column}
-\begin{column}{0.42\linewidth}
-  \vspace{2pt}
-  \begin{block}{\centering Find Saturday's Last Entry}
-    \raggedright\small
-    You plan a Saturday visit.\\[4pt]\textbf{When is the last entry?}
+\begin{column}{0.48\linewidth}
+  \begin{block}{\centering Little Visual Guidance}
+    \centering
+    % Conceptual layout illustration, not a measured study condition.
+    \begin{tikzpicture}[x=1cm,y=0.8cm,font=\sffamily\fontsize{8}{10}\selectfont]
+      \draw[black!35,rounded corners=1pt] (0,0) rectangle (5.8,3.35);
+      \fill[black!10] (.1,2.95) rectangle (5.7,3.25);
+      \node[anchor=west,text=black!65] at (.3,3.1) {Website};
+      \fill[black!25] (.2,1.65) rectangle (5.6,2.8);
+      \node[text=black!70] at (2.9,2.23) {Large banner};
+      \node[anchor=west,text=black!65] at (.35,1.25) {Other information};
+      \node[anchor=west,text=black!65] at (.35,.78) {Key information};
+      \node[anchor=west,text=black!65] at (.35,.3) {More details};
+    \end{tikzpicture}\\[4pt]
+    {\small Repeated scanning, possible misses.}
   \end{block}
-  \vspace{2pt}
-  \begin{exampleblock}{\centering What We Record}
-    \raggedright\small
-    \textbf{Page visits}\\[2pt]Which pages the user opens\\[6pt]
-    \textbf{Gaze}\\[2pt]Where the user looks\\[6pt]
-    \textbf{Answers}\\[2pt]What the user submits
+\end{column}
+\begin{column}{0.48\linewidth}
+  \begin{exampleblock}{\centering Clear Visual Guidance}
+    \centering
+    \begin{tikzpicture}[x=1cm,y=0.8cm,font=\sffamily\fontsize{8}{10}\selectfont]
+      \draw[black!35,rounded corners=1pt] (0,0) rectangle (5.8,3.35);
+      \fill[black!10] (.1,2.95) rectangle (5.7,3.25);
+      \node[anchor=west,text=black!65] at (.3,3.1) {Website};
+      \fill[black!15] (.2,2.25) rectangle (5.6,2.8);
+      \node[text=black!60] at (2.9,2.53) {Compact banner};
+      \filldraw[draw=CHgreen,fill=CHgreen!10,rounded corners=1pt]
+        (.2,1.35) rectangle (5.6,2.05);
+      \node[anchor=west,font=\sffamily\bfseries\fontsize{9}{11}\selectfont]
+        at (.4,1.7) {Key information};
+      \node[anchor=west,text=black!65] at (.35,.9) {Other information};
+      \node[anchor=west,text=black!65] at (.35,.35) {More details};
+    \end{tikzpicture}\\[4pt]
+    {\small Attention guided to the needed fact.}
   \end{exampleblock}
 \end{column}
 \end{columns}
+\vspace{2pt}
+\begin{cblock}{\centering GazeCraft}
+  \centering\small
+  \textbf{Observed gaze and attention prediction}\\[3pt]
+  help identify search difficulties and guide layout improvements.
+\end{cblock}
 \end{frame}
 
 %---------------------------------------------------------------------------------------
@@ -179,8 +193,8 @@ HKUST (GZ)}
 \begin{column}{0.48\linewidth}
   \begin{exampleblock}{\centering EyeFormer (UIST 2024)}
     \raggedright\small
-    \textbf{Predict how an individual looks.}\\[8pt]
-    Transformer-guided reinforcement learning predicts fixation locations and durations.\\[8pt]
+    \textbf{Predict an individual's gaze.}\\[8pt]
+    Predicts where a person looks\\and for how long.\\[8pt]
     \centering
     \begin{tikzpicture}[x=0.85cm,y=0.7cm]
       \draw[CHgreen!45,rounded corners=1pt] (0,0) rectangle (5.2,1.5);
@@ -192,10 +206,9 @@ HKUST (GZ)}
 \end{column}
 \end{columns}
 \vspace{4pt}
-\begin{cblock}{\centering GazeCraft: An Evidence-to-Revision Loop}
+\begin{cblock}{\centering GazeCraft}
   \centering\small
-  \textbf{Observed gaze} diagnoses problems. A \textbf{saliency model} ranks feasible CSS edits.\\[5pt]
-  A \textbf{human reviewer} selects the version for the next experiment.
+  \textbf{Observed gaze} and \textbf{human review} guide layout revisions.
 \end{cblock}
 \vspace{3pt}
 \centering{\scriptsize Sources: Dayama et al., 2020 (\href{https://userinterfaces.aalto.fi/grids/}{GRIDS});
