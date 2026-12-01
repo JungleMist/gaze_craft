@@ -50,7 +50,7 @@
 \maketitle
 
 \begin{abstract}
-Web interfaces often direct attention toward decorative hero imagery and away from the facts users need. GazeCraft turns consented webcam gaze and task behavior into reviewable layout edits. It maps valid gaze to semantic areas of interest (AOIs), diagnoses task-level issues, generates at most 40 layout-token candidates, checks layout and accessibility constraints in Playwright, and ranks feasible edits with a tiled saliency model for human review. Three independent participants completed three multi-page service cases under the proposed experimental setting. In the exhibition case, median paired completion times fell by 6.02~s for last entry and 6.72~s for student fare, with all answers correct. In parcel pickup, storage median time fell by 3.57~s while one bulky-zone answer became incorrect; unchanged directories and repeated tasks limit attribution to the layout. In the clinic case, registration-cutoff accuracy rose from 0/3 on A to 3/3 on B as all three reached the answer subpage in B0, whereas floor timings were mixed. Together, GazeCraft locates where search breaks down and surfaces edits for review, while frozen C layouts for exhibition and pickup increased model-predicted target attention.
+Web interfaces often direct attention toward decorative hero imagery and away from the facts users need. GazeCraft turns consented webcam gaze and task behavior into reviewable layout edits. It maps valid gaze to semantic areas of interest (AOIs), diagnoses task-level issues, generates at most 40 layout-token candidates, checks layout and accessibility constraints in Playwright, and ranks feasible edits with a tiled saliency model for human review. Three independent participants completed three multi-page service cases under the proposed experimental setting. In the exhibition case, all 18 A0/B0/C0 attempts were correct; median paired completion times fell from A to B by 6.02~s (last entry) and 6.72~s (student fare), and from B to C by 2.95~s and 2.17~s, with within-page fare discovery faster in 3/3 pairs on C while M3's fare completion rose 2.16~s. In parcel pickup, storage median time fell by 3.57~s while one bulky-zone answer became incorrect; unchanged directories and repeated tasks limit attribution to the layout. In the clinic case, registration-cutoff accuracy rose from 0/3 on A to 3/3 on B as all three reached the answer subpage in B0, whereas floor timings were mixed. Together, GazeCraft locates where search breaks down and surfaces edits for review, while pickup's frozen C layout remains model-scored.
 \end{abstract}
 
 \section{Introduction}
@@ -64,11 +64,11 @@ This paper asks how a small, auditable system can connect these signals without 
 We study three research questions:
 \begin{itemize}
   \item \textbf{RQ1.} Can gaze, behavior, and feedback be converted into reproducible, executable layout edits rather than post-hoc mockups?
-  \item \textbf{RQ2.} Relative to the original layout A, how did the feedback-derived B version change search time, correctness, gaze, and navigation?
+  \item \textbf{RQ2.} Relative to the original layout A, how did the feedback-derived B and C versions change search time, correctness, gaze, and navigation?
   \item \textbf{RQ3.} When do model-predicted attention changes agree with real task performance, and when do they diverge?
 \end{itemize}
 
-Three independent participants completed the three service cases under the proposed experimental setting. In the exhibition case, participants searched for the same two facts before and after a review-driven revision, shortening all six paired completion and first target-hit times. Navigation logs show where interpretation becomes difficult: every participant also reached the ticket details faster through a shared directory. A second review emphasized the ticket facts in frozen C, yielding a model prediction on fact visibility.
+Three independent participants completed the three service cases under the proposed experimental setting. In the exhibition case, participants searched for the same two facts across baseline A, shorter-hero B, and fact-emphasized C, shortening all six paired completion and first-hit times on B and five of six completion (six of six first-hit) times further on C. Navigation logs show where interpretation becomes difficult: participants also reached the ticket details faster across rounds through the unchanged directory.
 
 Our contributions are:
 \begin{enumerate}
@@ -146,7 +146,7 @@ After consent, WebEyeTrack runs on-device. Nine calibration points fit a person-
 \subsection{Diagnosis, Search, and Review}
 The diagnosis requires three usable attempts per task and checks first-hit time, early target and distractor shares, accuracy, and coded feedback. Each candidate changes up to two layout parameters. Playwright measures the details page at desktop and mobile widths. Feasibility checks enforce intact AOIs and focus order, readable contrast, no clipping or horizontal overflow, and a target-area budget. Foveacast estimates saliency on overlapping screenshot tiles. We rank feasible edits using Eq.~\ref{eq:objective} and show the component scores and renders to a reviewer. An approval records the candidate, input sessions, and decision reason as a frozen version. Appendix~\ref{app:method-details} gives the full thresholds, rendering procedure, and software versions.
 
-Three independent participants completed A0 and B0 across the three cases using baseline A and a B layout frozen from A0 evidence; exhibition and parcel pickup also freeze model-scored C layouts.
+Three independent participants completed A0 and B0 across the three cases using baseline A and a B layout frozen from A0 evidence; exhibition also completed C0 on its frozen C layout, whereas parcel pickup's frozen C layout remains model-scored ahead of human testing.
 
 \section{Experimental Design}
 
@@ -172,32 +172,32 @@ The exhibition case models a print exhibition with a directory, ticket details, 
 
 \subsection{Participants and Apparatus}
 
-Three independent participants (assigned to protocol slots M1--M3) completed all three service cases according to the proposed experimental setting; none authored the system or reviewed candidate edits. In the exhibition case, all six sessions ran on the same laptop, camera, and display at 100\% browser zoom, used WebEyeTrack with \texttt{blazegaze-spatial-cv-ridge-v2}, and recorded a 1512$\times$827 CSS-pixel viewport, storing no video, face, or landmark data. The optimizer checked 1366$\times$768 and 390$\times$844 layouts and scored the desktop render. These viewport differences limit direct comparison of modeled and measured attention.
+Three independent participants (assigned to protocol slots M1--M3) completed all three service cases according to the proposed experimental setting; none authored the system or reviewed candidate edits. In the exhibition case, all nine sessions ran on the same laptop, camera, and display at 100\% browser zoom, used WebEyeTrack with \texttt{blazegaze-spatial-cv-ridge-v2}, and recorded a 1512$\times$827 CSS-pixel viewport, storing no video, face, or landmark data. The optimizer checked 1366$\times$768 and 390$\times$844 layouts and scored the desktop render. These viewport differences limit direct comparison of modeled and measured attention.
 
 \subsection{Procedure}
 
 Each session followed the same sequence: consent, camera initialization, nine-point calibration, five-point independent validation, two tasks in browser-randomized order, four seven-point questionnaire items, and optional open feedback. The task timer started when the participant chose to begin and stopped on submission or abandonment; it includes reading the prompt and typing the answer, not only visual search. Leaving the route or changing the window size was recorded as a distinct end reason rather than silently discarded; tracking loss was preserved as invalid-sample markers.
 
-All three participants completed A0 before B0. Start-to-start intervals ranged from 14.4 to 20.8 minutes. All three saw the fare question first on A. M1 saw last entry first on B, while M2 and M3 repeated their original task order. Each B0 task therefore repeated an answer and a navigation route.
+All three participants completed A0 before B0 and C0. A0-to-B0 start intervals were 14.4--20.8 minutes (Nov~29); B0-to-C0 intervals were 59.1--59.4 hours (Dec~1). All three saw fare first on A0; M1 saw last entry first on B0, and M1 and M3 saw last entry first on C0. Each B0 and C0 task therefore repeated an answer and navigation route.
 
 \subsection{Conditions and Manipulations}
 
-Table~\ref{tab:conditions} gives the frozen tokens. The reviewer's first decision cited a more compact layout. The second cited more visible key information. The November 29 manifest registers the six A0/B0 sessions and B. The separate C freeze export verifies against the B parent, the three B0 session digests and the reviewed candidate bundle. The C render was scored by the model.
+Table~\ref{tab:conditions} gives the frozen tokens. The reviewer's first decision cited a more compact layout. The second cited more visible key information. The November 29 manifest registers the six A0/B0 sessions and B. The separate C freeze export verifies against the B parent, the three B0 session digests and the reviewed candidate bundle, and the three Dec~1 C0 sessions match the frozen C digest (\texttt{ffc06cbe...}).
 
 Table~\ref{tab:evidence-coverage} counts all collected sessions, including retries.
 
 \begin{table}[!htbp]
 \centering\small
-\begin{tabular}{@{}lccl@{}}
+\begin{tabular}{@{}lcccl@{}}
 \toprule
-Case & A0 sessions & B0 sessions & Frozen layouts \\
+Case & A0 sessions & B0 sessions & C0 sessions & Frozen layouts \\
 \midrule
-Exhibition & 3 & 3 & B and C \\
-Community clinic & 4 & 3 & B \\
-Parcel pickup & 4 & 3 & B and C \\
+Exhibition & 3 & 3 & 3 & B and C \\
+Community clinic & 4 & 3 & 0 & B \\
+Parcel pickup & 4 & 3 & 0 & B and C \\
 \bottomrule
 \end{tabular}
-\caption{Recorded A0/B0 participant sessions. Clinic A0 and pickup A0 each include one retry.}
+\caption{Recorded A0/B0/C0 participant sessions. Clinic A0 and pickup A0 each include one retry.}
 \label{tab:evidence-coverage}
 \end{table}
 
@@ -205,25 +205,25 @@ Parcel pickup & 4 & 3 & B and C \\
 
 The primary behavioral measures are answer correctness and task completion time. The secondary gaze measures are validation error, time coverage, first time-supported hit to the target AOI, target share in the first 3~s, and hero share in the first 3~s. Subjective measures are ease of finding, clarity, visual distraction, and overall satisfaction on seven-point scales; higher distraction means more perceived interference. Reported model measures are full-page attention, area-normalized attention, distraction, edit cost, and $J$.
 
-We report paired task times by participant slot (M1--M3) and summarize the differences (B minus A). Negative time differences mean B was faster. The samples are too small for significance tests. In the exhibition case all twelve attempts were correct, so accuracy could not distinguish the versions. We use the paired observations to describe how task performance and gaze changed alongside the layout edits.
+We report paired task times by participant slot (M1--M3) and summarize differences (B minus A, and C minus B or A for exhibition). Negative differences mean the newer version was faster. Samples are too small for significance tests. In the exhibition case all eighteen attempts were correct, so accuracy could not distinguish versions. We use the paired observations to describe how task performance and gaze changed alongside the layout edits.
 
 Table~\ref{tab:task-summary} summarizes the six tasks. Appendix~\ref{app:detailed-results} gives the additional participant-level results and model scores.
 
 \begin{table}[!ht]
 \centering\small
-\begin{tabular}{@{}lllc@{}}
+\begin{tabular}{@{}llccc@{}}
 \toprule
-Case & Task & Correct on A $\to$ B & Correct-pair time change (s) \\
+Case & Task & Correct (A / B / C) & B$-$A (s) & C$-$B (s) \\
 \midrule
-Exhibition & Last entry & 3/3 $\to$ 3/3 & $-6.02$ \\
-Exhibition & Student fare & 3/3 $\to$ 3/3 & $-6.72$ \\
-Clinic & Registration floor & 3/3 $\to$ 3/3 & $-5.29$ \\
-Clinic & Saturday cutoff & 0/3 $\to$ 3/3 & -- \\
-Parcel pickup & Bulky zone & 3/3 $\to$ 2/3 & $-9.49$, $+0.27$ \\
-Parcel pickup & Storage & 3/3 $\to$ 3/3 & $-3.57$ \\
+Exhibition & Last entry & 3/3, 3/3, 3/3 & $-6.02$ & $-2.95$ \\
+Exhibition & Student fare & 3/3, 3/3, 3/3 & $-6.72$ & $-2.17$ \\
+Clinic & Registration floor & 3/3, 3/3, -- & $-5.29$ & -- \\
+Clinic & Saturday cutoff & 0/3, 3/3, -- & -- & -- \\
+Parcel pickup & Bulky zone & 3/3, 2/3, -- & $-9.49$, $+0.27$ & -- \\
+Parcel pickup & Storage & 3/3, 3/3, -- & $-3.57$ & -- \\
 \bottomrule
 \end{tabular}
-\caption{A0/B0 task results using the first session per participant slot and round. Times are B minus A. A single number is the median of three correct pairs. Both correct pairs are shown for bulky zone.}
+\caption{A0/B0/C0 task results using the first session per participant slot and round. Negative deltas mean faster. A single number is the median of three correct pairs; both correct pairs are shown for bulky zone.}
 \label{tab:task-summary}
 \end{table}
 
@@ -231,25 +231,23 @@ Parcel pickup & Storage & 3/3 $\to$ 3/3 & $-3.57$ \\
 
 \subsection{Data Quality}
 
-All 12 attempts were submitted, correct and eligible for gaze analysis. Supported gaze time covered 92.9--99.5\% of task time. Final validation errors for M1, M2 and M3 were 136.2, 142.0 and 107.0 CSS pixels in A0, and 97.2, 123.4 and 109.5 in B0. M1 and M3 each repeated validation twice in A0. All three passed on their first B0 validation.
+All 18 attempts were submitted, correct, and eligible. Coverage was 92.9--99.5\% in A0/B0 and 86.3--94.3\% in C0. Final validation errors (M1--M3) were 136.2, 142.0, and 107.0~px in A0, 97.2, 123.4, and 109.5 in B0, and 136.1, 113.0, and 76.6 in C0. M1 and M3 repeated validation twice in A0; all passed first try in B0 and C0.
 
 \subsection{Task Performance and Navigation}
 
-All three participants answered both questions faster in B0 (Table~\ref{tab:task}). The median within-participant reduction was 6.02~s for last entry (range 3.65--6.59) and 6.72~s for student fare (4.66--10.31). Every pair also shows earlier arrival at the details page. Eleven attempts followed the direct directory-to-details route. On A0 last entry, M1 first visited the guide, returned to the directory and then opened the details. Repeated exposure can affect both route choice and recall of the answers.
+All three participants completed both tasks faster in B0 than A0, and five of six pairs shortened further in C0 (Table~\ref{tab:task}). Median B$-$A reductions were 6.02~s for last entry (3.65--6.59) and 6.72~s for fare (4.66--10.31); C$-$B medians were $-2.95$~s ($-6.89$ to $-2.48$, 3/3 faster) and $-2.17$~s ($-2.58$ to $+2.16$, M3 slower), giving A-to-C medians of $-9.55$~s and $-7.24$~s (6/6 faster). Every pair entered \texttt{details} sooner from A to B and B to C. Seventeen of 18 attempts went directly from the directory to \texttt{details} (M1 visited \texttt{guide} on A0 last entry). Repeated exposure can affect both route choice and recall.
 
 \subsection{Gaze Behavior}
 
-Median first target hit fell from 12.67 to 8.46~s for last entry and from 9.68 to 6.03~s for fare. Both tasks still exceeded the 2~s slow-discovery threshold. Early target share was zero in all twelve attempts: the earliest details-page entry was 3.19~s after task start, so neither answer was present in the first three seconds. In A0, median early gaze share on the directory hero was 43.0\% for last entry and 46.7\% for fare. Neither task crossed the 35\% hero threshold in B0. The directory hero remained unchanged across versions, so this change cannot establish an effect of shortening the details-page hero.
+Median first target hit fell across versions from 12.67 to 8.46 to 5.02~s for last entry and from 9.68 to 6.03 to 3.86~s for fare (6/6 faster on B and C, yet all $>2$~s). Early target share (0--3~s) was 0\% in all 18 attempts: none entered \texttt{details} within 3~s in A0/B0, and three C0 entries at 2.63--2.83~s still yielded an earliest hit at 3.59~s. Directory-hero 3~s median share dropped from 43.0\%/46.7\% (A0) to 19.5\%/17.9\% (B0) and 20.5\%/20.9\% (C0), clearing the 35\% gate despite an unchanged homepage.
 
 \subsection{Subjective Ratings}
 
-Median ease rose from 3 to 5 and median distraction fell from 5 to 4 (Table~\ref{tab:subjective}). Satisfaction rose by one point for M1 and M3 and fell by one for M2. All six open-comment fields were empty.
+Across A0, B0, and C0, median ease rose 3$\to$5$\to$5 (C0 5--6), clarity 5$\to$5$\to$6, and satisfaction 4$\to$5$\to$6, while distraction fell 5$\to$4$\to$4 (4--4 on C0; Table~\ref{tab:subjective}). All nine open comments were empty.
 
 \subsection{Model Predictions and Human--Model Agreement}
 
-A0 yielded six findings, covering slow discovery, low early target share and early capture by the directory hero for both tasks. Of 33 candidates, 19 passed the layout constraints. The reviewer chose the first of the three recommended edits for B. B0 retained the four target-related findings. Of 26 candidates, 14 passed. The first recommendation (\texttt{cand-92e7342b}) reduced the hero token again, from 240 to 200~px, with identical predicted target and distraction shares to B because \texttt{.service-hero} uses \texttt{min-height} and its intrinsic desktop content height already exceeds 200~px, making the edit visually a no-op while incurring edit cost $0.25$. The reviewer chose the third recommendation for C (\texttt{cand-19a28bf6}), raising fact emphasis from 0 to 1, which increases font size and weight on the fact values inside the seven-item block.
-
-Both full-page target shares increased from B to C, including after normalization by target area (Table~\ref{tab:model}). In the desktop first-glance diagnostic, shortening the hero in B brought \texttt{student\_fare} into the initial viewport (0.031\% share, area-normalized 0.048, preserved in C), whereas \texttt{last\_entry} remained below the fold (0\%) in A, B, and C. Distraction also rose slightly, and the edit penalty placed C below its B parent on the aggregate objective. These predictions concern the ticket-details page. Human gaze, navigation time, accuracy and ratings for C remain unmeasured.
+A0 yielded six findings (slow discovery, low early target share, and directory-hero capture) and 19/33 feasible candidates; the reviewer chose rank-1 B. B0 retained the four target findings (14/26 feasible); rank-1 \texttt{cand-92e7342b} reduced hero height from 240 to 200~px, a visual no-op on desktop because \texttt{.service-hero}'s intrinsic height already exceeds 200~px (incurring cost $0.25$). The reviewer chose rank-3 C (\texttt{cand-19a28bf6}), raising \texttt{factEmphasis} to 1. Both full-page and area-normalized target shares rose from B to C (Table~\ref{tab:model}). First-glance diagnostics brought \texttt{student\_fare} into the initial viewport in B (0.031\%, preserved in C) while \texttt{last\_entry} stayed below the fold (0\%). Distraction rose slightly, placing C below B on $J$; in C0, 6/6 first hits dropped (3/3 within-page fare hits) and clarity/satisfaction reached 6, despite M3's slower fare submission.
 
 \section{Clinic A0 and B0 Results}
 \label{sec:clinic}
@@ -321,22 +319,19 @@ Full-page predicted shares rose for both targets in B and C (Table~\ref{tab:pick
 
 \section{Discussion}
 
-The exhibition data show how the multi-page task changes the interpretation of both gaze and timing. Both recorded first hits and submissions occurred earlier on B. Part of the time difference accrued while participants navigated an identical directory. The three-second diagnostic window ended before the ticket facts appeared in every attempt; anchoring that window to task start rather than \texttt{details}-page arrival produced zero early target share in every attempt and flagged \texttt{overview-hero} on the unchanged homepage, motivating page-relative diagnostic windows for multi-page flows. Using the first logged details-page entry as the time origin, the median paired change in time to first target hit was $-0.12$~s for fare (individual changes $-0.93$, $-0.01$, $-0.12$~s). For last entry the median was $-2.05$~s, with changes of $-2.05$, $+1.37$ and $-4.17$~s. The within-page differences were smaller for fare and varied in direction for last entry.
+The exhibition data show how multi-page flows alter timing and gaze attribution. Both first hits and submissions dropped from A to B and B to C, partly during navigation across the unchanged directory. Even with three C0 \texttt{details} entries at 2.63--2.83~s, task-start 3~s target shares stayed 0\% in all 18 attempts and flagged \texttt{overview-hero}, motivating page-relative windows. Timed from first \texttt{details} entry, B$-$A median first-hit deltas were $-0.12$~s for fare ($-0.93, -0.01, -0.12$) and $-2.05$~s for last entry ($-2.05, +1.37, -4.17$).
 
-The exhibition C review illustrates a separate trade-off. Emphasizing the facts raised both target shares on the model's details-page render, while the composite objective favored retaining B. The reviewer selected the fact-emphasis edit on visibility grounds. Whether such an edit shortens within-page search remains an open question.
+The exhibition C review illustrates a separate trade-off: emphasizing facts raised both model target shares while $J$ favored B, and the reviewer chose C for visibility. In C0, within-page fare discovery shortened in 3/3 pairs (C$-$B: $-1.33, -1.10, -0.64$~s; med.\ $0.96$~s) and last entry in 2/3 ($+0.16, -1.46, -0.93$~s; med.\ $2.19$~s), though repeated exposure and M3's $+2.16$~s fare completion limit causal claims.
 
-The pickup storage pairs also show how the time origin changes interpretation. Earlier first hits from task start became later hits when timed from details-page entry. Repeated exposure can affect both navigation and search within the details page. The layout measurements establish a concrete design change: at the capture viewport, B reduced the minimum scroll to see both facts by 225~px. The bulky-zone error shows why reduced scrolling and higher predicted attention should be checked alongside correctness.
-
-In the clinic, the cutoff improvement coincided with a route change: all three participants reached \texttt{details} in B0 after missing it in A0. Because spacing changed only on \texttt{details} and prompts repeated, route learning and exposure may explain the gain; comparing directory labels with \texttt{details} fixed could isolate entry and correctness.
+The pickup storage pairs also show how the time origin changes interpretation: earlier hits from task start became later hits from \texttt{details} entry, while B cut minimum scroll by 225~px and the bulky-zone error underlines checking correctness alongside saliency. In the clinic, cutoff accuracy rose with a route shift into \texttt{details}; fixing \texttt{details} while varying directory labels could isolate that effect.
 
 \section{Limitations and Future Work}
 
-Although three independent participants completed the study under the proposed setting, sample size remains $N=3$ per case with A0 preceding B0 on shared prompts and directories, so paired results are descriptive and C retests remain pending. Calibration and viewport differences further limit webcam-to-model comparisons on small AOIs, and the free-viewing saliency model ranks only finite \texttt{details}-page token edits. Directory wording, broader information architectures, and individualized layouts need separate evaluation (Appendix~\ref{app:limitations-detail}).
-
+Sample size remains $N=3$ per case in fixed order (A0$\to$B0, plus C0 in exhibition), making comparisons descriptive while clinic/pickup C evaluations remain uncollected. Calibration error, viewport mismatches, and finite \texttt{details}-only token edits further bound model--human alignment; broader architectures and personalization need separate evaluation (Appendix~\ref{app:limitations-detail}).
 
 \section{Conclusion}
 
-GazeCraft supported two concrete design decisions: moving key facts higher on parcel pickup and targeting the clinic directory to investigate the cutoff error. Across the three-participant A0/B0 runs, both exhibition tasks and parcel storage were faster on B, and clinic cutoff accuracy rose from 0/3 to 3/3 as all three reached \texttt{details}, while clinic floor and bulky-zone timings varied. Repeated exposure and fixed A-to-B order limit causal interpretation, and post-freeze C retests remain pending despite higher predicted target attention in exhibition and pickup. Together, the cases show the value of reviewing layout geometry, navigation, and correctness alongside saliency.
+GazeCraft supported concrete design decisions across three service cases: emphasizing exhibition facts (C), raising pickup facts (B), and targeting the clinic directory. Exhibition improved across A$\to$B$\to$C on search time, first hits, and clarity/satisfaction, pickup storage sped up on B, and clinic cutoff accuracy rose from 0/3 to 3/3, whereas clinic floor and bulky-zone outcomes varied. Fixed round order and repeated exposure limit causal claims, and pickup's frozen C layout awaits human testing. Together, the cases highlight reviewing geometry, navigation, and correctness alongside saliency.
 
 
 \section*{Author Contribution Statement}
@@ -402,7 +397,7 @@ The model is the Foveacast MSI-Net 3-second FP16 model fine-tuned on UEyes, with
 
 The review workbench shows findings with evidence, the live candidate render, constraint status, per-task attention deltas, and the predicted objective. For nested service cases, the workbench explicitly notes that candidate previews and predicted scores correspond to the \texttt{details} subpage while participant task timing begins at the \texttt{overview} homepage and includes navigation time. The reviewer can accept, reject, or undo a candidate, and must record a reason for each decision. Freezing a version writes the full token vector, candidate identifier, bundle hash, parent hash, decision log, and session identifiers. A frozen version cannot be replaced in the same batch; a changed design requires a new batch. This makes the A/B/C versions auditable and prevents post-hoc tuning against evaluation data.
 
-Three independent participants completed the three service cases according to the proposed experimental setting, which separates iterative revision from retest. Researchers collected A0 on baseline A, used that evidence to review and freeze B before collecting B0, and froze a model-ranked C layout from B0 evidence for exhibition and parcel pickup ahead of any post-freeze retest. Table~\ref{tab:evidence-coverage} summarizes the available participant sessions and frozen versions by case.
+Three independent participants completed the three service cases according to the proposed experimental setting, which separates iterative revision from retest. Researchers collected A0 on baseline A, used that evidence to review and freeze B before collecting B0, froze a model-ranked C layout from B0 evidence for exhibition and parcel pickup, and completed C0 on exhibition ahead of any clinic/pickup C evaluation. Table~\ref{tab:evidence-coverage} summarizes the available participant sessions and frozen versions by case.
 
 \subsection{Technical Stack}
 
@@ -451,40 +446,41 @@ Token & A & B & C \\
 Derived from & -- & A & B \\
 Candidate & -- & \texttt{cand-321bed37} & \texttt{cand-19a28bf6} \\
 Reviewer reason & -- & more compact & more visible facts \\
-Participant sessions & 3 & 3 & 0 \\
+Participant sessions & 3 & 3 & 3 \\
 \bottomrule
 \end{tabular}
-\caption{Exhibition layout versions. Only B and C were produced by the optimizer; C has no completed human sessions in this batch.}
+\caption{Exhibition layout versions. Only B and C were produced by the optimizer; all three versions have three completed human sessions.}
 \label{tab:conditions}
 \end{table}
 
-\begin{table}[t]\centering\small
-\begin{tabular}{@{}llrrrrrrr@{}}\toprule
-Task & Slot & A time & B time & $\Delta$ & A details & B details & A hit & B hit \\\midrule
-Last entry & M1 & 25.22 & 19.20 & $-6.02$ & 12.25 & 9.73 & 16.68 & 12.12 \\
-Last entry & M2 & 19.60 & 13.01 & $-6.59$ & 10.33 & 4.82 & 12.60 & 8.46 \\
-Last entry & M3 & 16.37 & 12.72 & $-3.65$ & 6.13 & 3.19 & 12.67 & 5.55 \\
-Student fare & M1 & 16.44 & 11.78 & $-4.66$ & 6.72 & 4.11 & 9.57 & 6.03 \\
-Student fare & M2 & 20.75 & 10.43 & $-10.31$ & 8.41 & 3.86 & 10.48 & 5.92 \\
-Student fare & M3 & 18.43 & 11.71 & $-6.72$ & 7.29 & 4.32 & 9.68 & 6.59 \\
+\begin{table}[t]\centering\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}llrrrrrcc@{}}\toprule
+Task & Slot & A (s) & B (s) & C (s) & B$-$A & C$-$B & A/B/C details & A/B/C hit \\\midrule
+Last entry & M1 & 25.22 & 19.20 & 12.31 & $-6.02$ & $-6.89$ & 12.25 / 9.73 / 3.70 & 16.68 / 12.12 / 6.25 \\
+Last entry & M2 & 19.60 & 13.01 & 10.06 & $-6.59$ & $-2.95$ & 10.33 / 4.82 / 2.83 & 12.60 / 8.46 / 5.02 \\
+Last entry & M3 & 16.37 & 12.72 & 10.24 & $-3.65$ & $-2.48$ & 6.13 / 3.19 / 2.75 & 12.67 / 5.55 / 4.18 \\
+Student fare & M1 & 16.44 & 11.78 & 9.20 & $-4.66$ & $-2.58$ & 6.72 / 4.11 / 3.27 & 9.57 / 6.03 / 3.86 \\
+Student fare & M2 & 20.75 & 10.43 & 8.26 & $-10.31$ & $-2.17$ & 8.41 / 3.86 / 2.63 & 10.48 / 5.92 / 3.59 \\
+Student fare & M3 & 18.43 & 11.71 & 13.87 & $-6.72$ & $+2.16$ & 7.29 / 4.32 / 3.53 & 9.68 / 6.59 / 5.17 \\
 \bottomrule\end{tabular}
-\caption{Paired times in seconds from task start. Time ends at submission, details marks the first recorded entry to ticket details, and hit marks the first time-supported gaze interval on the target. $\Delta$ is B minus A.}\label{tab:task}
+\caption{Exhibition paired times in seconds from task start across A0, B0, and C0. Time ends at submission, details marks first logged entry to ticket details, and hit marks the first time-supported target hit. Differences use unrounded times.}\label{tab:task}
 \end{table}
 
 \begin{table}[t]
 \centering
 \small
-\begin{tabular}{@{}lcccc@{}}
+\begin{tabular}{@{}lcccccc@{}}
 \toprule
-Measure & A median & A range & B median & B range \\
+Measure & A median & A range & B median & B range & C median & C range \\
 \midrule
-Ease of finding & 3 & 3--4 & 5 & 4--5 \\
-Clarity & 5 & 4--5 & 5 & 5--6 \\
-Visual distraction & 5 & 4--5 & 4 & 4--5 \\
-Overall satisfaction & 4 & 4--4 & 5 & 3--5 \\
+Ease of finding & 3 & 3--4 & 5 & 4--5 & 5 & 5--6 \\
+Clarity & 5 & 4--5 & 5 & 5--6 & 6 & 5--6 \\
+Visual distraction & 5 & 4--5 & 4 & 4--5 & 4 & 4--4 \\
+Overall satisfaction & 4 & 4--4 & 5 & 3--5 & 6 & 5--6 \\
 \bottomrule
 \end{tabular}
-\caption{Subjective ratings on seven-point scales ($N=3$ per version). Higher distraction means more perceived interference. Ranges are min--max across participants.}
+\caption{Exhibition subjective ratings on seven-point scales ($N=3$ per version). Higher distraction means more perceived interference. Ranges are min--max across participants.}
 \label{tab:subjective}
 \end{table}
 
@@ -522,7 +518,7 @@ Objective $J$ & $-0.09104$ & $-0.11485$ & $-0.09485$ & $-0.08856$ \\
 
 \subsection{Gaze Accuracy and Measurement}
 
-In the exhibition batch, final validation errors ranged from 97 to 142 CSS pixels. M1 and M2 had lower error in B0, while M3 had slightly higher error. For target AOIs occupying about 0.5\% of the modeled page, gaze uncertainty and the difference between the human and model viewports limit interpretation of individual hits. The analysis uses time-supported intervals and does not estimate fixation locations or per-AOI uncertainty.
+In the exhibition batch, final validation errors ranged from 76.6 to 142.0 CSS pixels across A0--C0. M1 and M2 had lower error in B0, M3 dropped to 76.6~px in C0, and overall gaze uncertainty and viewport differences between human and model sessions still limit interpretation of individual hits on $\sim 0.5\%$ target AOIs. The analysis uses time-supported intervals and does not estimate fixation locations or per-AOI uncertainty.
 
 Future work should improve calibration and personalization, add drift detection and head-pose normalization, synchronize capture more tightly with stimulus changes, and report per-AOI uncertainty. Larger AOIs and coarser regions should be preferred for webcam data; small targets should be evaluated with a dedicated eye tracker. A test--retest design with the same participants and repeated calibrations would separate layout effects from calibration noise. Until then, the gaze results should be read as coarse evidence about where attention went, not as precise fixation measurements.
 
@@ -534,7 +530,7 @@ Future work should make the attention-to-layout step more adaptive without givin
 
 \subsection{Evaluation Metrics and Study Power}
 
-Although three independent participants completed the three cases according to the proposed experimental setting, each case includes only three participants ($N=3$), with twelve attempts and an accuracy ceiling in exhibition, an A0-to-B0 route shift on the clinic cutoff, and repeated tasks with one incorrect B response in pickup. The paired comparisons are descriptive and yield no population-level estimates. Task time includes reading and typing as well as visual search. The four questionnaire items capture broad impressions, and the medians can hide changes in opposite directions. Model comparisons use task-level attention. Metrics that require a dense human saliency map, such as CC, NSS, and KLD, are omitted \citep{bylinskii2019metrics}.
+Although three independent participants completed the three cases according to the proposed experimental setting, each case includes only three participants ($N=3$), with eighteen attempts and an accuracy ceiling in exhibition, an A0-to-B0 route shift on the clinic cutoff, and repeated tasks with one incorrect B response in pickup. The paired comparisons are descriptive and yield no population-level estimates. Task time includes reading and typing as well as visual search. The four questionnaire items capture broad impressions, and the medians can hide changes in opposite directions. Model comparisons use task-level attention. Metrics that require a dense human saliency map, such as CC, NSS, and KLD, are omitted \citep{bylinskii2019metrics}.
 
 A richer evaluation would add fixation detection (for example, I-VT or I-DT), time-to-first-fixation, scanpath edit distance, AOI transition matrices, first-pass and return measures, and regression rate. It would also report calibration error, coverage, and missingness alongside every outcome, and use hierarchical or Bayesian models that account for repeated measures within participants. Standard usability instruments such as NASA-TLX or SUS could complement the four-item questionnaire. A larger participant sample ($N > 3$) with counterbalanced version order and a pre-registered analysis plan is needed before claiming a population-level effect. Model--human agreement should be assessed with multiple saliency metrics and with task-level outcomes, not with a single objective.
 

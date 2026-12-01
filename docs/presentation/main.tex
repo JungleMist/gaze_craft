@@ -297,63 +297,67 @@ On information pages, bold titles and decorative hero banners often capture init
 %=======================================================================================
 
 % [Timing: ~60s]
-\begin{frame}{Case 1 --- Exhibition Ticketing: Task, Gaze \& Ratings}
+\begin{frame}{Case 1 --- Exhibition Ticketing: A $\rightarrow$ B $\rightarrow$ C Outcomes}
 \vspace{-8pt}
 \raggedright\scriptsize
-\textbf{Setup:} 3 independent participants (slots M1--M3, \texttt{1512$\times$827}), 12/12 eligible (\textbf{92.9--99.5\%} cov.; \textbf{97--142\,px} err.). Edits: \textbf{B} \texttt{hero 320$\rightarrow$240\,px}; \textbf{C} \texttt{factEmphasis 0$\rightarrow$1}. Tasks: \emph{Last Entry} (\texttt{18:10}) \& \emph{Fare} (\texttt{36\,CNY}).
-\vspace{2pt}
+\textbf{Setup:} 3 independent participants (M1--M3, \texttt{1512$\times$827}), 18/18 correct \& eligible (\textbf{86.3--99.5\%} cov.; \textbf{77--142\,px} err.). Edits: \textbf{B} \texttt{hero 320$\rightarrow$240\,px}; \textbf{C} \texttt{factEmphasis 0$\rightarrow$1} ($\sim$59\,h later). Tasks: \emph{Last Entry} (\texttt{18:10}) \& \emph{Fare} (\texttt{36\,CNY}).
+\vspace{4pt}
 
 \begin{columns}[T]
-\begin{column}{0.56\linewidth}
+\begin{column}{0.55\linewidth}
   {\scriptsize
-  \setlength{\tabcolsep}{2.5pt}
-  \renewcommand{\arraystretch}{0.93}
-  \begin{tabular}{@{}llrrrrr@{}}
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.02}
+  \begin{tabular}{@{}llrrrr@{}}
   \toprule
-  Task & Slot & A (s) & B (s) & $\Delta$ & A$\rightarrow$B det. & A$\rightarrow$B hit \\
+  Task & Metric (med., s) & A & B & C & $\Delta_{\mathrm{C-A}}$ \\
   \midrule
-  Last entry & M1 & 25.22 & 19.20 & $-6.02$ & 12.25$\rightarrow$9.73 & 16.68$\rightarrow$12.12 \\
-  Last entry & M2 & 19.60 & 13.01 & $-6.59$ & 10.33$\rightarrow$4.82 & 12.60$\rightarrow$8.46 \\
-  Last entry & M3 & 16.37 & 12.72 & $-3.65$ & 6.13$\rightarrow$3.19 & 12.67$\rightarrow$5.55 \\
+  Last entry & Completion & 19.60 & 13.01 & 10.24 & $-9.55$ \\
+  Last entry & In-page hit & 4.43 & 2.39 & 2.19 & $-1.89$ \\
   \midrule
-  Fare & M1 & 16.44 & 11.78 & $-4.66$ & 6.72$\rightarrow$4.11 & 9.57$\rightarrow$6.03 \\
-  Fare & M2 & 20.75 & 10.43 & $-10.31$ & 8.41$\rightarrow$3.86 & 10.48$\rightarrow$5.92 \\
-  Fare & M3 & 18.43 & 11.71 & $-6.72$ & 7.29$\rightarrow$4.32 & 9.68$\rightarrow$6.59 \\
+  Student fare & Completion & 18.43 & 11.71 & 9.20 & $-7.24$ \\
+  Student fare & In-page hit & 2.40 & 2.06 & 0.96 & $-1.11$ \\
   \bottomrule
-  \end{tabular}}
+  \end{tabular}}\\[3pt]
+  {\tiny $\Delta_{\mathrm{C-A}}$ is the median of unrounded paired differences; \emph{In-page hit} = first target hit after \texttt{details} entry.}
 
-  \vspace{1pt}
+  \vspace{4pt}
   \begin{center}
-  \begin{tikzpicture}[scale=0.73, every node/.style={font=\tiny}]
-    \draw[->, thick] (0,0) -- (6.3,0) node[right] {Median (s)};
-    \foreach \x/\lbl in {0/0, 1.5/5, 3.0/10, 4.5/15, 6.0/20} \draw (\x,0.06) -- (\x,-0.06) node[below] {\lbl};
-    \fill[HAIred!75] (0,1.45) rectangle (5.88,1.72); \node[right] at (5.88,1.58) {19.60};
-    \fill[CHgreen!75] (0,1.12) rectangle (3.90,1.39); \node[right] at (3.90,1.25) {13.01 (B)};
-    \node[left] at (0,1.42) {Last Entry};
-    \fill[HAIred!75] (0,0.65) rectangle (5.53,0.92); \node[right] at (5.53,0.78) {18.43};
-    \fill[CHgreen!75] (0,0.32) rectangle (3.51,0.59); \node[right] at (3.51,0.45) {11.71 (B)};
-    \node[left] at (0,0.62) {Student Fare};
-    \node[font=\tiny\bfseries, text=HAIred] at (3.0,2.02) {Median Completion: \textcolor{HAIred}{A} vs.\ \textcolor{CHgreen}{B (6/6 pairs faster)}};
+  \begin{tikzpicture}[scale=0.76, every node/.style={font=\tiny}]
+    \draw[->, thick] (0,0) -- (6.0,0) node[right] {Median (s)};
+    \foreach \x/\lbl in {0/0, 1.4/5, 2.8/10, 4.2/15, 5.6/20} \draw (\x,0.06) -- (\x,-0.06) node[below] {\lbl};
+    % Last Entry (y = 2.05, 1.77, 1.49)
+    \fill[HAIred!75] (0,2.05) rectangle (5.49,2.27); \node[right] at (5.49,2.16) {19.60};
+    \fill[CHblue!70] (0,1.77) rectangle (3.64,1.99); \node[right] at (3.64,1.88) {13.01};
+    \fill[CHgreen!75] (0,1.49) rectangle (2.87,1.71); \node[right] at (2.87,1.60) {10.24};
+    \node[left] at (0,1.88) {Last Entry};
+    % Student Fare (y = 0.92, 0.64, 0.36)
+    \fill[HAIred!75] (0,0.92) rectangle (5.16,1.14); \node[right] at (5.16,1.03) {18.43};
+    \fill[CHblue!70] (0,0.64) rectangle (3.28,0.86); \node[right] at (3.28,0.75) {11.71};
+    \fill[CHgreen!75] (0,0.36) rectangle (2.58,0.58); \node[right] at (2.58,0.47) {9.20};
+    \node[left] at (0,0.75) {Student Fare};
+    % Legend
+    \node[font=\tiny\bfseries] at (2.9,2.56) {Median Completion: \textcolor{HAIred}{$\blacksquare$ A} \quad \textcolor{CHblue}{$\blacksquare$ B} \quad \textcolor{CHgreen}{$\blacksquare$ C}};
   \end{tikzpicture}
   \end{center}
 \end{column}
-\begin{column}{0.41\linewidth}
-  \begin{exampleblock}{\centering 7-pt Subjective Medians (A $\rightarrow$ B)}
+\begin{column}{0.42\linewidth}
+  \begin{exampleblock}{\centering 7-pt Ratings (A $\rightarrow$ B $\rightarrow$ C)}
     \raggedright\scriptsize
-    \begin{itemize}
-      \item \textbf{Ease of finding:} $3 \rightarrow 5$
-      \item \textbf{Clarity:} $5\;(4\text{--}5) \rightarrow 5\;(5\text{--}6)$
-      \item \textbf{Visual distraction:} $5 \rightarrow 4$ (lower = better)
-      \item \textbf{Satisfaction:} $4 \rightarrow 5$
+    \begin{itemize}\setlength{\itemsep}{1pt}
+      \item \textbf{Ease of finding:} $3 \rightarrow 5 \rightarrow 5\;(5\text{--}6)$
+      \item \textbf{Clarity:} $5 \rightarrow 5 \rightarrow 6$
+      \item \textbf{Distraction:} $5 \rightarrow 4 \rightarrow 4$ (lower = better)
+      \item \textbf{Satisfaction:} $4 \rightarrow 5 \rightarrow 6$
     \end{itemize}
   \end{exampleblock}
 
-  \vspace{-4pt}
-  \begin{calertblock}{\centering Navigation Attribution Nuance}
+  \vspace{-5pt}
+  \begin{calertblock}{\centering B $\rightarrow$ C Signal \& Attribution}
     \raggedright\scriptsize
-    \begin{itemize}
-      \item Median first hit dropped ($12.67\rightarrow 8.46\text{ s}$; $9.68\rightarrow 6.03\text{ s}$), yet all pairs entered \texttt{details} $2.5\text{--}5.5\text{ s}$ sooner via the \emph{unchanged} directory.
-      \item Early target share (0--3\,s) was $0\%$ (earliest \texttt{details} entry: $3.19\text{ s}$).
+    \begin{itemize}\setlength{\itemsep}{1pt}
+      \item \textbf{B$\rightarrow$C:} \textbf{5/6} faster ($\Delta_{\text{med}}=-2.95\text{ s}$, $-2.17\text{ s}$; M3 fare $+2.16\text{ s}$); first hit fell in \textbf{6/6} ($12.67{\rightarrow}5.02\text{ s}$; $9.68{\rightarrow}3.86\text{ s}$).
+      \item \textbf{Fact emphasis:} Cut in-page fare hit in \textbf{3/3} ($2.06{\rightarrow}0.96\text{ s}$), yet faster \texttt{overview} entry ($10.3{\rightarrow}2.8\text{ s}$) \& re-exposure confound gains.
     \end{itemize}
   \end{calertblock}
 \end{column}
