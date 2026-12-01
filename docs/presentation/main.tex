@@ -1,13 +1,22 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% --Master File--- %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Document class is beamer
-%%% Document is using theme ChPresentation v1.1
+%%% Revised first five pages integrated with upstream 569c44a (2026-12-01).
+%%% Build: tectonic -X compile main.tex (includes bibliography passes).
+%%% Requires: beamerthemeChPresentation.sty, logos/HKUSTGZ.png,
+%%%           assets/exhibition-details.png, assets/calibration-screen.png,
+%%%           assets/validation-screen.png
 %============================= Document class and theme ================================
 \documentclass[aspectratio=169]{beamer}
 
 \usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\makeatletter
+\@namedef{ver@inputenx.sty}{2026/12/01 compatibility wrapper}
+\@namedef{opt@inputenx.sty}{utf8}
+\makeatother
 \usepackage[scaled]{helvet} % close to Arial
 \usepackage{array}
 \usepackage{multicol}
+\usepackage{graphicx}
 
 \definecolor{highlightgreen}{HTML}{70AD47}
 \definecolor{highlightblue}{HTML}{004DD6}
@@ -20,6 +29,9 @@
 \usetheme[footline, progressbar=fraction]{ChPresentation}
 \usetikzlibrary{arrows.meta,positioning,calc}
 
+% Sans-serif body everywhere, as on the original all-Arial/Helvetica slides
+\renewcommand{\familydefault}{\sfdefault}
+
 % Fix unbraced \tiny\color{HAIlightred} in beamerthemeChPresentation.sty so size does not leak
 \renewcommand{\cite}[1]{{\tiny\color{HAIlightred}\chcite{#1}}}
 
@@ -31,7 +43,7 @@
 \graphicspath{{assets/}{logos/}}
 
 \title[GazeCraft: Attention-Aware Web UI Optimization]{GazeCraft: A Human-in-the-Loop Framework for\\Attention-Aware Web Interface Optimization}
-\subtitle{Connecting Consented Webcam Gaze, UI Saliency, and Constrained Layout Edits}
+\subtitle{Webcam gaze and task evidence for better page layouts}
 
 \author[J. Su, Y. Ouyang, C. Liu]{Junhang SU \quad Yuxuan OUYANG \quad Chenhui LIU\\[3pt]{\scriptsize AIAA 3800: Human-Centered Artificial Intelligence $\cdot$ December 2026}}
 
@@ -41,170 +53,230 @@ HKUST (GZ)}
 \titlegraphic{\includegraphics[scale=0.07]{logos/HKUSTGZ.png}}
 \framelogo{\includegraphics[scale=0.047]{logos/HKUSTGZ.png}}
 
+%============================= Local compatibility overrides ===========================
+\setbeamertemplate{navigation symbols}{}
+
+% Footer: full-width theme-colored bar with native Beamer frame numbering
+\definecolor{deckbar}{HTML}{EBD8D8}
+\definecolor{deckink}{HTML}{59171A}
+\setbeamercolor{footline}{use=structure,bg=structure.fg!30,fg=black}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=1.8ex,dp=0.6ex,leftskip=3mm,rightskip=2mm]{footline}%
+    \hfill{\fontsize{5}{6}\selectfont\sffamily\insertframenumber/\inserttotalframenumber}%
+  \end{beamercolorbox}%
+}
+
 %*********************************** Main Body ******************************************
 \begin{document}
 
 \backgroundcanvas{}
+\nocite{papoutsaki2016webgazer,davalos2026webeyetrack,shneiderman2020human}
 
 %---------------------------------------------------------------------------------------
-% [Timing: Auto Title Slide ~15s | Frame 1/13 Table of Contents ~15s]
-\section[Outline]{}
+% 1 -- Cover (native theme title page, unnumbered)
 %---------------------------------------------------------------------------------------
-\begin{frame}{Table of Contents}
+
+
+%---------------------------------------------------------------------------------------
+% 2 -- Contents  (1/13), target 20s
+%---------------------------------------------------------------------------------------
+\begin{frame}{Contents}
 \begin{columns}[T]
-\begin{column}{0.56\linewidth}
-  \vspace{15pt}
-  \tableofcontents
+\begin{column}{0.57\linewidth}
+  \vspace{5pt}
+  \begin{enumerate}
+    \setlength{\itemsep}{17pt}
+    \item {\fontsize{11}{14}\selectfont\textbf{How GazeCraft works}}\\[4pt]
+          {\small From webcam gaze to a revised page.}
+    \item {\fontsize{11}{14}\selectfont\textbf{Layout changes and case studies}}\\[4pt]
+          {\small Help users find the information they need.}
+    \item {\fontsize{11}{14}\selectfont\textbf{Lessons and conclusion}}\\[4pt]
+          {\small What worked, and what we learned.}
+  \end{enumerate}
 \end{column}
-\begin{column}{0.40\linewidth}
-  \begin{cblock}{\centering Project Snapshot}
-    \raggedright\footnotesize
-    \begin{itemize}
-      \item \textbf{Goal:} Turn noisy browser gaze \& task evidence into auditable UI revisions.
-      \item \textbf{Stack:} React 19 + WebEyeTrack + Playwright + ONNX MSI-Net (zero backend).
-      \item \textbf{Study:} 3 independent participants finished 3 nested service cases under the proposed setting.
-      \item \textbf{Protocol:} Evidence-gated A $\rightarrow$ B $\rightarrow$ C loop with SHA-256 human freeze.
-    \end{itemize}
-  \end{cblock}
-\end{column}
-\end{columns}
-\end{frame}
-
-%=======================================================================================
-\section{Motivation \& Problem Formulation}
-%=======================================================================================
-
-% [Timing: ~50s]
-\begin{frame}{Motivation: Visual Hierarchy \& The Signal Gap}
-\vspace{-4pt}
-\raggedright\footnotesize
-On information pages, bold titles and decorative hero banners often capture initial attention while task-critical facts (cutoffs, prices, locker zones) sit below the fold or beside plausible distractors.
-\vspace{4pt}
-
-\begin{columns}[T]
-\begin{column}{0.48\linewidth}
-  \begin{block}{\centering Why Single Signals Fall Short}
-    \raggedright\scriptsize
-    \begin{itemize}
-      \item \textbf{Click / Conversion Logs:} Post-decision outcomes only; blind to where attention went \emph{before} a choice.
-      \item \textbf{Webcam Eye Tracking \cite{papoutsaki2016webgazer,davalos2026webeyetrack}:} Browser-scalable, but noisy ($83\text{--}142\text{ px}$) and user-specific.
-      \item \textbf{UI Saliency Models \cite{kroner2020contextual,jiang2023ueyes}:} Camera-free surrogates, but trained on \emph{free viewing} rather than fact lookup; naive maximization inflates target area without aiding usability.
-    \end{itemize}
+\begin{column}{0.38\linewidth}
+  \vspace{5pt}
+  \begin{block}{\centering Presenters}
+    \raggedright\small
+    \textbf{1}\quad Yuxuan OUYANG\\[7pt]
+    \textbf{2}\quad Junhang SU\\[7pt]
+    \textbf{3}\quad Chenhui LIU
   \end{block}
-\end{column}
-\begin{column}{0.48\linewidth}
-  \begin{exampleblock}{\centering HAI Alignment \& Research Questions}
-    \raggedright\scriptsize
-    \begin{itemize}
-      \item \textbf{Three HAI Pillars:} Understanding Humans (AOI gaze) $\cdot$ Human-AI Interaction (contestable review \cite{shneiderman2020human}) $\cdot$ Coexistence (WCAG 2.2 \cite{w3c2023wcag22}, anti-manipulation).
-      \item \textbf{RQ1:} Can gaze, behavior, and ratings yield reproducible, executable CSS edits?
-      \item \textbf{RQ2:} Do revisions B and C reduce search time and improve gaze over baseline A?
-      \item \textbf{RQ3:} When do model saliency predictions agree with or diverge from human task outcomes?
-    \end{itemize}
+  \vspace{3pt}
+  \begin{exampleblock}{\centering Three Service Cases}
+    \raggedright\small
+    Exhibition ticketing\\[5pt]
+    Community clinic\\[5pt]
+    Parcel pickup
   \end{exampleblock}
 \end{column}
 \end{columns}
 \end{frame}
 
-% [Timing: ~45s]
-\begin{frame}{System Overview \& Separation Discipline}
-\vspace{-6pt}
+%---------------------------------------------------------------------------------------
+% 3 -- Motivation  (2/13), target 45s
+%---------------------------------------------------------------------------------------
+\begin{frame}{Motivation: A Visitor's Lookup Task}
+\begin{columns}[T]
+\begin{column}{0.54\linewidth}
+  \centering
+  \begin{tikzpicture}
+    \node[anchor=south west, inner sep=0] (shot) at (0,0)
+      {\includegraphics[height=57mm]{assets/exhibition-details.png}};
+    \begin{scope}[x={(shot.south east)},y={(shot.north west)}]
+      % closing time (middle column) -- plausible distractor
+      \draw[black!45, line width=0.9pt, rounded corners=1.5pt]
+        (0.655,0.263) rectangle (0.733,0.337);
+      % last entry time (right column) -- the task target
+      \draw[highlightred, line width=1.1pt, rounded corners=1.5pt]
+        (0.808,0.263) rectangle (0.894,0.337);
+    \end{scope}
+  \end{tikzpicture}\\[3pt]
+  {\footnotesize\textbf{\textcolor{highlightred}{Last entry 18:10}}\quad\textcolor{black!55}{Closing 19:00}}
+\end{column}
+\begin{column}{0.42\linewidth}
+  \vspace{2pt}
+  \begin{block}{\centering Find Saturday's Last Entry}
+    \raggedright\small
+    You plan a Saturday visit.\\[4pt]\textbf{When is the last entry?}
+  \end{block}
+  \vspace{2pt}
+  \begin{exampleblock}{\centering What We Record}
+    \raggedright\small
+    \textbf{Page visits}\\[2pt]Which pages the user opens\\[6pt]
+    \textbf{Gaze}\\[2pt]Where the user looks\\[6pt]
+    \textbf{Answers}\\[2pt]What the user submits
+  \end{exampleblock}
+\end{column}
+\end{columns}
+\end{frame}
+
+%---------------------------------------------------------------------------------------
+% 4 -- Related work, target 30s at approximately 120 spoken words/minute
+% Sources: https://userinterfaces.aalto.fi/grids/
+%          https://arxiv.org/abs/2404.10163
+%---------------------------------------------------------------------------------------
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[noframenumbering]{Related Work: Layout and Attention}
+\vspace{4pt}
+\begin{columns}[T]
+\begin{column}{0.48\linewidth}
+  \begin{block}{\centering GRIDS (CHI 2020)}
+    \raggedright\small
+    \textbf{Generate layouts within constraints.}\\[8pt]
+    Integer programming handles alignment, grouping, and placement.\\[8pt]
+    \centering
+    \begin{tikzpicture}[x=0.85cm,y=0.7cm]
+      \draw[HAIred!45,rounded corners=1pt] (0,0) rectangle (5.2,1.5);
+      \filldraw[draw=HAIred,fill=HAIred!12] (.15,.85) rectangle (3.2,1.35);
+      \filldraw[draw=HAIred,fill=HAIred!12] (3.4,.15) rectangle (5.05,1.35);
+      \filldraw[draw=HAIred,fill=HAIred!12] (.15,.15) rectangle (1.55,.65);
+      \filldraw[draw=HAIred,fill=HAIred!12] (1.75,.15) rectangle (3.2,.65);
+    \end{tikzpicture}
+  \end{block}
+\end{column}
+\begin{column}{0.48\linewidth}
+  \begin{exampleblock}{\centering EyeFormer (UIST 2024)}
+    \raggedright\small
+    \textbf{Predict how an individual looks.}\\[8pt]
+    Transformer-guided reinforcement learning predicts fixation locations and durations.\\[8pt]
+    \centering
+    \begin{tikzpicture}[x=0.85cm,y=0.7cm]
+      \draw[CHgreen!45,rounded corners=1pt] (0,0) rectangle (5.2,1.5);
+      \draw[-{Latex[length=1.5mm]},CHgreen,thick] (.6,1.0)--(2.1,.45)--(3.2,1.05)--(4.6,.5);
+      \foreach \x/\y/\r in {.6/1.0/.12,2.1/.45/.19,3.2/1.05/.14,4.6/.5/.17}
+        \fill[CHgreen!65] (\x,\y) circle (\r);
+    \end{tikzpicture}
+  \end{exampleblock}
+\end{column}
+\end{columns}
+\vspace{4pt}
+\begin{cblock}{\centering GazeCraft: An Evidence-to-Revision Loop}
+  \centering\small
+  \textbf{Observed gaze} diagnoses problems. A \textbf{saliency model} ranks feasible CSS edits.\\[5pt]
+  A \textbf{human reviewer} selects the version for the next experiment.
+\end{cblock}
+\vspace{3pt}
+\centering{\scriptsize Sources: Dayama et al., 2020 (\href{https://userinterfaces.aalto.fi/grids/}{GRIDS});
+Jiang et al., 2024 (\href{https://arxiv.org/abs/2404.10163}{EyeFormer}).}
+\end{frame}
+}
+
+%---------------------------------------------------------------------------------------
+% 5 -- Workflow  (3/13), target 55s
+%---------------------------------------------------------------------------------------
+\begin{frame}{One Round: Record, Revise, Review}
+\vspace{2pt}
 \begin{center}
 \begin{tikzpicture}[
-  obsbox/.style={draw=CHblue, fill=CHblue!6, rounded corners=2pt, align=center, font=\scriptsize, text width=2.85cm, minimum height=1.18cm, inner sep=3pt},
-  optbox/.style={draw=HAIred, fill=HAIred!6, rounded corners=2pt, align=center, font=\scriptsize, text width=2.85cm, minimum height=1.18cm, inner sep=3pt},
-  huBox/.style={draw=CHgreen, fill=CHgreen!8, rounded corners=2pt, align=center, font=\scriptsize, text width=2.85cm, minimum height=1.18cm, inner sep=3pt},
-  arrow/.style={-{Latex[length=1.7mm]}, thick, draw=black!75}
+  ob/.style={draw=CHblue, fill=CHblue!7, rounded corners=2pt, align=center,
+             text width=3.6cm, minimum height=1.9cm, inner sep=3pt,
+             font=\sffamily\fontsize{10}{12}\selectfont, text=black},
+  op/.style={draw=HAIred, fill=HAIred!7, rounded corners=2pt, align=center,
+             text width=3.6cm, minimum height=1.9cm, inner sep=3pt,
+             font=\sffamily\fontsize{10}{12}\selectfont, text=black},
+  hu/.style={draw=CHgreen, fill=CHgreen!9, rounded corners=2pt, align=center,
+             text width=3.6cm, minimum height=1.9cm, inner sep=3pt,
+             font=\sffamily\fontsize{10}{12}\selectfont, text=black},
+  ar/.style={-{Latex[length=1.8mm]}, thick, draw=black!75}
 ]
-  \node[obsbox] (capture) at (0,0) {\textbf{1. Capture}\\Consent, gaze, task behavior, 7-pt ratings};
-  \node[obsbox] (analyze) at (3.55,0) {\textbf{2. AOI Analysis}\\Cleaning, time-supported AOIs \& heatmaps};
-  \node[obsbox] (diagnose) at (7.10,0) {\textbf{3. Diagnosis Gate}\\Evidence-gated findings ($\ge 3$ usable tries)};
-  \node[optbox] (generate) at (10.65,0) {\textbf{4. Token Search}\\Closed CSS space ($\le 40$ candidates)};
+  \node[ob] (s1) at (0,0)      {\textbf{Set up tracker}\\[1pt]{\sffamily\small camera calibration}};
+  \node[ob] (s2) at (4.60,0)   {\textbf{Give the task}\\[1pt]{\sffamily\small record gaze and answer}};
+  \node[ob] (s3) at (9.20,0)   {\textbf{Read the record}\\[1pt]{\sffamily\small slow discovery or distraction}};
+  \node[op] (s4) at (9.20,-2.8){\textbf{Propose changes}\\[1pt]{\sffamily\small check layout constraints}};
+  \node[op] (s5) at (4.60,-2.8){\textbf{Estimate attention}\\[1pt]{\sffamily\small model prediction for each option}};
+  \node[hu] (s6) at (0,-2.8)   {\textbf{Reviewer decides}\\[1pt]{\sffamily\small select and freeze a revision}};
 
-  \node[optbox] (measure) at (10.65,-2.15) {\textbf{5. Hard Checks}\\Playwright dual-viewport \& WCAG AA};
-  \node[optbox] (predict) at (7.10,-2.15) {\textbf{6. Saliency Rank}\\Tiled MSI-Net surrogate \& objective $J$};
-  \node[huBox] (review) at (3.55,-2.15) {\textbf{7. Human Freeze}\\Review deltas, log reason, SHA-256 B/C};
-  \node[huBox] (evaluate) at (0,-2.15) {\textbf{8. A/B/C Eval}\\Paired task time, gaze \& ratings};
-
-  \draw[arrow] (capture) -- (analyze);
-  \draw[arrow] (analyze) -- (diagnose);
-  \draw[arrow] (diagnose) -- (generate);
-  \draw[arrow] (generate) -- (measure);
-  \draw[arrow] (measure) -- (predict);
-  \draw[arrow] (predict) -- (review);
-  \draw[arrow] (review) -- (evaluate);
-  \draw[-{Latex[length=1.7mm]}, thick, dashed, draw=highlightred] (evaluate.north) -- node[right, align=left, font=\tiny, text=highlightred] {\textbf{Evaluation boundary:}\\no tuning on retest data} (capture.south);
+  \draw[ar] (s1) -- (s2);
+  \draw[ar] (s2) -- (s3);
+  \draw[ar] (s3) -- (s4);
+  \draw[ar] (s4) -- (s5);
+  \draw[ar] (s5) -- (s6);
+  \draw[ar, dashed, draw=HAIred] (s6.north) --
+    node[right=1pt, font=\scriptsize, text=HAIred] {next round} (s1.south);
 \end{tikzpicture}
 \end{center}
-
-\vspace{-2pt}
-\begin{columns}[T]
-\begin{column}{0.32\linewidth}
-  \begin{block}{\centering Observed Gaze Only}
-    \raggedright\scriptsize Drives diagnosis \& evaluation; never mixed with predicted maps.
-  \end{block}
-\end{column}
-\begin{column}{0.32\linewidth}
-  \begin{calertblock}{\centering Surrogate Ranking Only}
-    \raggedright\scriptsize Saliency scores feasible edits offline; never treated as ground truth.
-  \end{calertblock}
-\end{column}
-\begin{column}{0.32\linewidth}
-  \begin{cexampleblock}{\centering Auditable Governance}
-    \raggedright\scriptsize Reviewer inspects evidence, chooses or overrides Top-3, and freezes before retest.
-  \end{cexampleblock}
-\end{column}
-\end{columns}
+\vspace{4pt}
+\begin{center}
+{\small \textbf{A} is the original page.\quad\textbf{B} is the selected revision for the next round.}
+\end{center}
 \end{frame}
 
-%=======================================================================================
-\section{Human-in-the-Loop Methodology}
-%=======================================================================================
-
-% [Timing: ~55s]
-\begin{frame}{Privacy-Preserving Gaze Capture \& Time-Supported AOIs}
-\vspace{-4pt}
+%---------------------------------------------------------------------------------------
+% 6 -- Eye tracking  (4/13), target 35s
+%---------------------------------------------------------------------------------------
+\begin{frame}{Gaze Capture in the Browser}
+\noindent{\small A \textbf{built-in laptop camera} estimates where the user looks.}\par
+\vspace{4pt}
 \begin{columns}[T]
 \begin{column}{0.48\linewidth}
-  \begin{block}{\centering On-Device Capture \& Validation}
-    \raggedright\scriptsize
-    \begin{itemize}
-      \item \textbf{Zero Backend:} Video \& MediaPipe landmarks stay in browser memory; all media tracks stop on exit.
-      \item \textbf{Default Engine:} WebEyeTrack/BlazeGaze \cite{davalos2026webeyetrack} (WebGazer 3.5.3 preserved for comparison).
-      \item \textbf{9-Point Calibration:} 5 clicks/pt (500\,ms settle); leave-one-point-out CV picks centered ridge regression on base gaze vs.\ eye embeddings.
-      \item \textbf{5-Point Independent Validation:} 2\,s/pt (first 500\,ms dropped); requires mean error $\le 150\text{ px}$, valid callbacks $\ge 70\%$, $\ge 5$ samples/pt. Never trains the mapping.
-    \end{itemize}
+  \begin{block}{\centering 9-Point Calibration}
+    \centering
+    \includegraphics[width=0.98\linewidth,trim=60bp 438bp 336bp 55bp,clip]{assets/calibration-screen.png}\\[4pt]
+    {\sffamily\small\textbf{Adapt to the user.}\\[3pt]Follow nine calibration points.}
   \end{block}
 \end{column}
 \begin{column}{0.48\linewidth}
-  \begin{exampleblock}{\centering Conservative Cleaning \& Nested AOIs}
-    \raggedright\scriptsize
-    \begin{itemize}
-      \item \textbf{No Interpolation:} Excludes blinks/loss/scroll errors with logged reasons; intervals require $\le 250\text{ ms}$ gaps and $\ge 70\%$ active time coverage.
-      \item \textbf{Subpage Isolation:} \texttt{MutationObserver} logs \texttt{case-page} switches and clips intervals at transitions.
-      \item \textbf{Semantic Metrics:} Smallest-area exclusive AOI hit, first time-supported hit (not fixation TTFF), dwell/1s/3s shares, and per-page $\sigma=60\text{ px}$ heatmaps.
-    \end{itemize}
+  \begin{exampleblock}{\centering 5-Point Validation}
+    \centering
+    \includegraphics[width=0.98\linewidth,trim=60bp 438bp 336bp 55bp,clip]{assets/validation-screen.png}\\[4pt]
+    {\sffamily\small\textbf{Check accuracy.}\\[3pt]Look at five separate points.}
   \end{exampleblock}
-
-  \vspace{2pt}
-  \begin{center}
-  \begin{tikzpicture}[scale=0.88, every node/.style={font=\tiny}]
-    \draw[thick, ->] (0,0) -- (6.0,0) node[right] {$t$};
-    \draw[very thick, CHblue] (0.3,0) -- (1.4,0);
-    \draw[thick, dashed, highlightred] (1.4,0) -- (2.3,0) node[midway, above] {$>250\text{ ms}$ gap};
-    \draw[very thick, CHblue] (2.3,0) -- (3.2,0);
-    \draw[thick, highlightred] (3.4,-0.32) -- (3.4,0.38) node[above] {\texttt{overview}$\rightarrow$\texttt{details}};
-    \draw[very thick, CHgreen] (3.8,0) -- (5.5,0);
-    \foreach \x in {0.3,0.75,1.1,1.4,2.3,2.75,3.2} \fill[CHblue] (\x,0) circle (1.5pt);
-    \foreach \x in {3.8,4.25,4.7,5.15,5.5} \fill[CHgreen] (\x,0) circle (1.5pt);
-    \node[below, text=CHblue] at (1.75,-0.08) {Page 1 intervals};
-    \node[below, text=CHgreen] at (4.65,-0.08) {Page 2 intervals};
-  \end{tikzpicture}
-  \end{center}
 \end{column}
 \end{columns}
+\begin{center}
+{\scriptsize Calibration and validation interface demonstrations}
+\end{center}
+\vspace{1pt}
+\begin{block}{\centering Two Stages of the Search}
+\centering\footnotesize
+\textbf{1\quad Reach the right page}\hspace{5mm}$\longrightarrow$\hspace{5mm}\textbf{2\quad First gaze on the answer}
+\end{block}
 \end{frame}
 
+
+% TEAMMATE PAGES BELOW: preserved verbatim from upstream 569c44a.
 % [Timing: ~55s]
 \begin{frame}{Evidence-Gated Diagnosis \& Constrained Saliency Ranking}
 \vspace{-4pt}
