@@ -289,7 +289,7 @@ Jiang et al., 2024 (\href{https://arxiv.org/abs/2404.10163}{EyeFormer}).}
 \end{frame}
 
 
-% TEAMMATE PAGES BELOW: preserved verbatim from upstream 569c44a.
+% TEAMMATE PAGES BELOW: based on 569c44a with the merged limitations and conclusion.
 % [Timing: ~55s]
 \begin{frame}{Evidence-Gated Diagnosis \& Constrained Saliency Ranking}
 \vspace{-4pt}
@@ -543,47 +543,27 @@ Jiang et al., 2024 (\href{https://arxiv.org/abs/2404.10163}{EyeFormer}).}
 \end{columns}
 \end{frame}
 
-% [Timing: ~45s]
+% [Timing: ~20s]
 \begin{frame}{Limitations \& Future Research Agenda}
 \vspace{-4pt}
 \begin{columns}[T]
 \begin{column}{0.48\linewidth}
-  \begin{calertblock}{\centering 1. Gaze Accuracy \& Measurement}
-    \raggedright\scriptsize
-    \begin{itemize}
-      \item \textbf{Limit:} $83\text{--}142\text{ px}$ validation error vs.\ $\sim 0.5\%$ fact AOIs; capture/render viewport mismatch.
-      \item \textbf{Next:} Drift \& head-pose normalization, per-AOI uncertainty, and dedicated eye-tracker benchmarks for small targets.
-    \end{itemize}
-  \end{calertblock}
-
-  \vspace{-4pt}
-  \begin{block}{\centering 3. Study Power \& Pending Retests}
-    \raggedright\scriptsize
-    \begin{itemize}
-      \item \textbf{Limit:} 3 independent participants finished 3 cases under the proposed setting, but small sample ($N=3$) limits statistical power.
-      \item \textbf{Next:} Experiments scale up, I-VT/I-DT fixation/scanpath metrics, and NASA-TLX / SUS.
-    \end{itemize}
-  \end{block}
-\end{column}
-\begin{column}{0.48\linewidth}
-  \begin{block}{\centering 2. Attention-to-Layout Modeling}
-    \raggedright\scriptsize
+  \begin{block}{\centering 1. Attention-to-Layout Modeling}
+    \raggedright\footnotesize
     \begin{itemize}
       \item \textbf{Limit:} Free-viewing saliency + rule-driven limited search. Frozen page, single screenshot.
       \item \textbf{Next:} Introduce LLM/VLA to handle transformation of saliency into natural language planning. Enable multi-page feedback aggregation and optimization.
     \end{itemize}
   \end{block}
-
-  \vspace{-4pt}
-  \begin{exampleblock}{\centering 4. Generalizing Beyond DOM Pages}
-    \raggedright\scriptsize
+\end{column}
+\begin{column}{0.48\linewidth}
+  \begin{block}{\centering 2. Study Power \& Pending Retests}
+    \raggedright\footnotesize
     \begin{itemize}
-      \item \textbf{Limit:} Current pipeline relies on web DOM, CSS tokens, and Playwright bounding boxes.
-      \item \textbf{Next:} Extend to posters \& slides \cite{fosco2020predicting} via layer segmentation, OCR, print/projector constraints.
-
-      
+      \item \textbf{Limit:} 3 independent participants finished 3 cases under the proposed setting, but small sample ($N=3$) limits statistical power.
+      \item \textbf{Next:} Experiments scale up, I-VT/I-DT fixation/scanpath metrics, and NASA-TLX / SUS.
     \end{itemize}
-  \end{exampleblock}
+  \end{block}
 \end{column}
 \end{columns}
 \end{frame}
@@ -608,7 +588,7 @@ Jiang et al., 2024 (\href{https://arxiv.org/abs/2404.10163}{EyeFormer}).}
     \begin{enumerate}
       \item Version B sped up Exhibition ($-6.02\text{ s}$, $-6.72\text{ s}$) \& Pickup Storage ($-3.57\text{ s}$).
       \item Perceived ease rose ($3 \rightarrow 5$) while distraction fell.
-      \item Frozen C boosts target shares; human retest awaits counterbalanced trial.
+      \item Exhibition C was faster on 5/6 B-to-C pairs. Pickup C gains are model predictions.
     \end{enumerate}
   \end{exampleblock}
 \end{column}
@@ -642,6 +622,7 @@ AI Thrust, HKUST (GZ)}
 \begin{frame}{References}
 \vspace{-6pt}
 \bibliographystyle{abbrv}
+\nocite{fosco2020predicting}
 \begin{multicols}{2}
 \raggedright
 \interlinepenalty=10000

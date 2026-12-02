@@ -325,13 +325,14 @@ The exhibition C review illustrates a separate trade-off: emphasizing facts rais
 
 The pickup storage pairs also show how the time origin changes interpretation: earlier hits from task start became later hits from \texttt{details} entry, while B cut minimum scroll by 225~px and the bulky-zone error underlines checking correctness alongside saliency. In the clinic, cutoff accuracy rose with a route shift into \texttt{details}; fixing \texttt{details} while varying directory labels could isolate that effect.
 
-\section{Limitations and Future Work}
+\section{Future Work}
 
-Sample size remains $N=3$ per case in fixed order (A0$\to$B0, plus C0 in exhibition), making comparisons descriptive while clinic/pickup C evaluations remain uncollected. Calibration error, viewport mismatches, and finite \texttt{details}-only token edits further bound model--human alignment; broader architectures and personalization need separate evaluation (Appendix~\ref{app:limitations-detail}).
+Follow-up experiments could vary directory labels while holding the details page fixed to measure their effects on navigation and answer accuracy. A separate study could compare gaze windows anchored to task start with windows anchored to details-page arrival. Appendix~\ref{app:future-research} outlines the measurement and evaluation plans.
+
 
 \section{Conclusion}
 
-GazeCraft supported concrete design decisions across three service cases: emphasizing exhibition facts (C), raising pickup facts (B), and targeting the clinic directory. Exhibition improved across A$\to$B$\to$C on search time, first hits, and clarity/satisfaction, pickup storage sped up on B, and clinic cutoff accuracy rose from 0/3 to 3/3, whereas clinic floor and bulky-zone outcomes varied. Fixed round order and repeated exposure limit causal claims, and pickup's frozen C layout awaits human testing. Together, the cases highlight reviewing geometry, navigation, and correctness alongside saliency.
+GazeCraft supported three design decisions: emphasizing exhibition facts (C), raising pickup facts (B), and investigating the clinic directory. Exhibition completion and first-hit times generally fell across A$\to$B$\to$C, and clarity and satisfaction rose on C. Pickup storage was faster on B, and clinic cutoff accuracy rose from 0/3 to 3/3 as participants reached the details page. Clinic floor and bulky-zone results varied. A counterbalanced study could separate layout effects from practice and evaluate the predicted gains of pickup C. The cases show why geometry, navigation, and answer accuracy should be reviewed alongside saliency.
 
 
 \section*{Author Contribution Statement}
@@ -513,31 +514,19 @@ Objective $J$ & $-0.09104$ & $-0.11485$ & $-0.09485$ & $-0.08856$ \\
 \end{table}
 
 \clearpage
-\section{Additional Limitations and Research Directions}
-\label{app:limitations-detail}
+\section{Future Research Directions}
+\label{app:future-research}
 
-\subsection{Gaze Accuracy and Measurement}
+\paragraph{Gaze Measurement.}
+Repeat calibration within participants, align gaze samples with subpage transitions, and benchmark webcam estimates against a dedicated eye tracker to quantify uncertainty for small AOIs.
 
-In the exhibition batch, final validation errors ranged from 76.6 to 142.0 CSS pixels across A0--C0. M1 and M2 had lower error in B0, M3 dropped to 76.6~px in C0, and overall gaze uncertainty and viewport differences between human and model sessions still limit interpretation of individual hits on $\sim 0.5\%$ target AOIs. The analysis uses time-supported intervals and does not estimate fixation locations or per-AOI uncertainty.
+\paragraph{Task-Aware Layout Search.}
+Compare task-conditioned and personalized gaze models \citep{jiang2024eyeformer} with the free-viewing baseline. Test edits to directory labels and details-page layouts separately, and use observed task outcomes to calibrate candidate rankings while retaining accessibility checks and human review.
 
-Future work should improve calibration and personalization, add drift detection and head-pose normalization, synchronize capture more tightly with stimulus changes, and report per-AOI uncertainty. Larger AOIs and coarser regions should be preferred for webcam data; small targets should be evaluated with a dedicated eye tracker. A test--retest design with the same participants and repeated calibrations would separate layout effects from calibration noise. Until then, the gaze results should be read as coarse evidence about where attention went, not as precise fixation measurements.
+\paragraph{Evaluation Design.}
+Recruit a larger sample, counterbalance versions, and use comparable prompts to separate layout effects from practice. Predefine page-relative gaze measures, use complementary metrics to compare predicted attention with observed gaze \citep{bylinskii2019metrics}, and report task time and answer accuracy.
 
-\subsection{From Attention Data to Layout Edits}
-
-The current optimizer searches a hand-designed, finite token space. It combines at most two operations, uses a fixed set of token domains, and scores candidates with a free-viewing saliency model. This makes the search reproducible and auditable, but it also limits what can be discovered. The system cannot invent a new information architecture, change copy, or optimize a multi-page flow; in the exhibition batch, only the \texttt{details} subpage was edited and scored while the \texttt{overview} homepage remained fixed at baseline A. The weights $\lambda_1$ and $\lambda_2$ are development defaults, and the pilot shows that the edit-cost term can dominate when attention masses are small. The model is also trained on free viewing, not on the specific search task, and it does not model individual differences.
-
-Future work should make the attention-to-layout step more adaptive without giving up control. Task-conditioned saliency and scanpath models, such as EyeFormer-style personalized prediction \citep{jiang2024eyeformer}, could replace or augment the free-viewing model. Learned edit operators or Bayesian optimization could search a larger space while keeping hard constraints. The objective should be calibrated against pilot task outcomes, with explicit multi-objective reporting (target attention, distraction, edit cost, accessibility, and task time) rather than a single scalar. Preference learning from reviewer decisions could capture design intent that $J$ does not encode. Any learned policy should remain subject to the same constraint checks and human freeze step.
-
-\subsection{Evaluation Metrics and Study Power}
-
-Although three independent participants completed the three cases according to the proposed experimental setting, each case includes only three participants ($N=3$), with eighteen attempts and an accuracy ceiling in exhibition, an A0-to-B0 route shift on the clinic cutoff, and repeated tasks with one incorrect B response in pickup. The paired comparisons are descriptive and yield no population-level estimates. Task time includes reading and typing as well as visual search. The four questionnaire items capture broad impressions, and the medians can hide changes in opposite directions. Model comparisons use task-level attention. Metrics that require a dense human saliency map, such as CC, NSS, and KLD, are omitted \citep{bylinskii2019metrics}.
-
-A richer evaluation would add fixation detection (for example, I-VT or I-DT), time-to-first-fixation, scanpath edit distance, AOI transition matrices, first-pass and return measures, and regression rate. It would also report calibration error, coverage, and missingness alongside every outcome, and use hierarchical or Bayesian models that account for repeated measures within participants. Standard usability instruments such as NASA-TLX or SUS could complement the four-item questionnaire. A larger participant sample ($N > 3$) with counterbalanced version order and a pre-registered analysis plan is needed before claiming a population-level effect. Model--human agreement should be assessed with multiple saliency metrics and with task-level outcomes, not with a single objective.
-
-\subsection{Research Objects and Generalization}
-
-The present system targets web pages with a DOM, semantic AOIs, and CSS tokens. The three service cases share that structure. Extending to posters and slides is attractive because both are visual-design artifacts with clear information hierarchies, but neither offers a DOM. Prior work has modeled visual importance across graphic design types \citep{fosco2020predicting}, which suggests that a design-level attention model is feasible; however, an editable layout representation is still needed. A poster or slide would need layer or object segmentation, OCR for text regions, and a design-token vocabulary for typography, spacing, image scale, and reading order. Print constraints (bleed, resolution, color profile) and slide constraints (projector contrast, aspect ratio, animation) would add hard checks that a browser does not need. The same evidence-gated diagnosis and human review could apply, but the measurement and edit layers would need to be rebuilt.
-
-A broader agenda includes mobile interfaces, dashboards, forms, and multi-page flows. Each brings different constraints: touch target size, responsive breakpoints, data density, or cross-page navigation. Cross-device and cross-user personalization are also open questions. The current optimizer assumes a single layout for a population; a personalized version would need to decide when individual gaze evidence is sufficient to justify a different layout. Accessibility and manipulation risk must remain first-class constraints: the goal is to make needed information easier to find, not to maximize attention regardless of user interest.
+\paragraph{Other Design Formats.}
+Explore how editable text and object regions can support similar layout edits in slides and posters \citep{fosco2020predicting}. Evaluate format-specific constraints, such as projector contrast, alongside how easily readers find key information.
 
 \end{document}

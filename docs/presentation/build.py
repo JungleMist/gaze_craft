@@ -1,4 +1,4 @@
-"""Build the revised opening and retain the teammates' exact upstream PDF pages.
+"""Build the revised opening and append the approved teammate pages.
 
 Requires tectonic on PATH and PyMuPDF (python -m pip install pymupdf).
 Run from any directory: python docs/presentation/build.py
@@ -62,7 +62,7 @@ for page in document:
         document.xref_set_key(resource, "ExtGState", shared_state)
 
 repaired = ROOT / "main.repaired.pdf"
-frozen = fitz.open(ROOT / "assets" / "teammate-pages-569c44a.pdf")
+frozen = fitz.open(ROOT / "assets" / "teammate-pages-merged.pdf")
 if len(document) != 6 or len(frozen) != 9:
     raise RuntimeError("Expected six revised opening pages and nine teammate pages")
 combined = fitz.open()
@@ -71,7 +71,7 @@ combined.insert_pdf(frozen)
 combined.set_metadata({
     "title": "GazeCraft presentation: merged opening and latest teammate pages",
     "author": "Junhang SU, Yuxuan OUYANG, Chenhui LIU",
-    "subject": "Revised opening and related work; teammate pages preserved from 569c44a",
+    "subject": "Revised opening and related work with the merged limitations and conclusion",
 })
 combined.save(repaired, garbage=4, deflate=True)
 combined.close()

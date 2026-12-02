@@ -1,7 +1,7 @@
 # Presentation
 
 The editable source is `main.tex`, using the course's ChPresentation Beamer theme.
-`main.pdf` combines the revised opening with the exact latest teammate pages.
+`main.pdf` combines the revised opening with the approved teammate pages.
 Build it with Tectonic and PyMuPDF:
 
 ```powershell
@@ -10,11 +10,10 @@ python docs/presentation/build.py
 
 The helper compiles only the revised opening, repairs a missing first-page opacity resource
 that can occur with the XeTeX PDF driver, and combines the first six rendered
-pages with the nine unmodified teammate pages stored in
-`assets/teammate-pages-569c44a.pdf`. This preserves their original PDF rendering
-even when local fonts differ. The source from the methods slide onward is also
-unchanged from upstream commit `569c44a`. To revise the teammate pages in a
-future update, refresh that snapshot from their approved PDF. Direct compilation
+pages with the nine teammate pages stored in `assets/teammate-pages-merged.pdf`.
+The snapshot is based on `569c44a` and includes the merged limitations and
+conclusion. To revise any of those nine pages again, update the LaTeX source
+and refresh the snapshot from the approved PDF. Direct compilation
 of `main.tex` instead rebuilds all pages and can reflow text in a different TeX
 environment. No study sessions or model downloads are needed.
 The motivation slide uses editable conceptual layout illustrations. The
@@ -62,5 +61,5 @@ references page can remain unchanged.
 This version starts from upstream commit `569c44a` (December 1, 2026), retaining
 the new exhibition C0 outcomes. It integrates the revised opening and adds the
 related-work page. The December 2 revision aligns the opening with the approved
-331-word speaking script and includes that script in the repository. It does not change the teammates' text, figures, timings or
-page layouts, the experiment implementation, participant data, or report.
+331-word speaking script and includes that script in the repository. The merged deck retains the approved opening from `29c81d4` and incorporates the
+two-point limitations and updated conclusion on PDF pages 12 and 13.
