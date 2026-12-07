@@ -8,8 +8,6 @@ This file is the central entry point for contribution and collaboration guidelin
 - Every commit must include a specific subject and a detailed body covering motivation, changes, validation commands and results, impact, and limitations.
 - Preserve teammates' uncommitted changes, stage only files belonging to the current task, and never rewrite shared main-branch history.
 
-See [README.md](README.md) for workflow commands and a commit-message template. Keep this file and README.md synchronized when changing collaboration rules.
-
 ## Project Structure & Module Organization
 
 GazeCraft is a React 19 + TypeScript attention-research prototype with a Chinese UI. Campus `event`/`course` pages support pilot capture; three internal cases (`exhibition`, `clinic`, `pickup`) drive one A/B/C optimization cycle for members M1–M3.
@@ -67,7 +65,7 @@ This is a multi-contributor project. Follow **Feature Branch + Rebase**; **pull 
 
 Start from current `main` using `git pull --ff-only origin main`. Before integration, run `git fetch origin` and `git rebase origin/main` on the feature branch, resolve conflicts, and rerun relevant checks. Integrate with `git merge --ff-only <branch>` on updated `main`, then push. If `main` advances, rebase the feature again before integration. Never rewrite shared `main`; use `--force-with-lease` only for a personal, unshared feature branch when necessary. Inspect the working tree and preserve teammates' changes; stage only files belonging to the current task.
 
-Every commit requires a detailed message: a specific `type(scope): imperative summary`, a blank line, and a body explaining **motivation**, **changes**, **validation commands/results**, and **limitations or compatibility impact**. For example: `feat(gaze): add live prediction debug panel`. State when checks were not run; avoid messages such as `update` or `fix bugs` without explanation. Link issues when applicable. PRs, if used, should include behavior, checks, and UI screenshots. Exclude generated assets, reports, credentials, and participant data. See `README.md` for commands and a message template.
+Every commit requires a detailed message: a specific `type(scope): imperative summary`, a blank line, and a body explaining **motivation**, **changes**, **validation commands/results**, and **limitations or compatibility impact**. For example: `feat(gaze): add live prediction debug panel`. State when checks were not run; avoid messages such as `update` or `fix bugs` without explanation. Link issues when applicable. PRs, if used, should include behavior, checks, and UI screenshots. Exclude generated assets, reports, credentials, and participant data.
 
 ## Privacy & Research Integrity
 
